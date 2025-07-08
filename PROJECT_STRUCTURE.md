@@ -45,3 +45,23 @@
 2. **Types**: Data structures for game objects
 3. **Validation**: Input validation utilities
 
+Client Side:
+├── src/game/ # Core game logic
+│ ├── Game.js # Main game controller
+│ ├── Player.js # Player entity
+│ ├── Bomb.js # Bomb mechanics
+│ ├── Map.js # Map generation
+│ └── PowerUp.js # PowerUp system
+├── src/ui/ # UI components
+└── src/ws/ # WebSocket client
+Server Side:
+├── server/game/ # Server game logic
+└── server/socket/ # WebSocket handling
+
+
+
+## Data Flow
+1. User Input → Game Controller → State Update → UI Re-render
+2. Local State → WebSocket → Server → Broadcast to all clients
+3. Server State → Client State → UI Update
+

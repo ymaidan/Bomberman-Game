@@ -1,9 +1,21 @@
 // Game.js
 // Main Game controller class
 
+import Store from '../../framework/core/state.js';
+import Player from './Player.js';
+import Map from './Map.js';
+import Bomb from './Bomb.js';
+
 export default class Game {
     constructor() {
-        // Initialize game state
+        this.store = new Store({
+            gameState: 'waiting',
+            players: [],
+            bombs: [],
+            powerUps: [],
+            map: null
+        });
+        
+        // Full implementation will be added in later tasks
     }
-    // Add game logic methods here
 } 

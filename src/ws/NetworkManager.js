@@ -2,9 +2,9 @@
 // Manages socket connection & events
 
 export default class NetworkManager {
-    constructor(url) {
-        this.socket = new WebSocket(url);
-        // Add event listeners
+    constructor() {
+        // Initialize network connection
     }
-    // Add network methods here
+    
+    // Network methods will be added in later tasks
 } 
