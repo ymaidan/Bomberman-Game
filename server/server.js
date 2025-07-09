@@ -4,10 +4,93 @@ const { Server } = require('socket.io');
 
 const app = express();
 const httpServer = createServer(app);
-const io = new Server(httpServer);
+const io = new Server(httpServer, {
+    cors: {
+        origin: '*',
+        methods: ['GET', 'POST']
+    }
+});
 
 // Serve static files from root directory
 app.use(express.static('.'));
+
+class GameRoom {
+    constructor(roomId){
+        this.roomId = roomId
+        this.players = new Map()
+        this.maxPlayers = 4
+        this.gameState = 'waiting' // waiting, playing, finished
+        this.bombs = []
+        this.powerups = []
+        this.gameStartTime = null
+    }
+
+    // if user need to join the room then we need to check if the room is full or not, otherwise we can add the user to the room with default position
+    addPlayer(playerId, PlayerData){
+        if (this.players.size >= this.maxPlayers) {
+            return false; // Room is full
+        }
+        this.players.set(playerId, {
+            id: playerId,
+            nikname: PlayerData.nickname || `Player${this.players.size + 1}`,
+            x: 1,
+            y: 1,
+            lives: 3,
+            speed: 1,
+            bombCount: 1,
+            bombRange: 1,
+            joindAt: new Date(),
+            isReady: false,
+        });
+        return true; // Player added successfully
+    }
+
+    //remove player from the room
+    removePlayer(playerId) {
+        if (this.players.has(playerId)) {
+            this.players.delete(playerId);
+            return true; // Player removed successfully
+        }
+        return false; // Player not found
+    }
+
+    // Get player data by ID
+    getPlayer(playerId) {
+        return this.players.get(playerId);
+    }
+
+    // Get all players in the room
+    getAllPlayers() {
+        return Array.from(this.players.values());
+    }
+    
+    // Check if the room is full
+    isFull() {
+        return this.players.size >= this.maxPlayers;
+    }
+
+    // check if the room is empty
+    isEmpty() {
+        return this.players.size === 0;
+    }
+
+    // can start the game if there are enough players and palyers are ready
+    canStartGame() {
+        return this.players.size >= 2 && Array.from(this.players.values()).every(player => player.isReady);
+    }
+
+    // Start the game
+    startGame() {
+        if (this.canStartGame()) {
+            this.gameState = 'playing';
+            this.gameStartTime = new Date();
+            // Initialize bombs and powerups here if needed
+            console.log(`Game started in room ${this.roomId}`);
+            return true; // Game started successfully
+        }
+        return false; // Cannot start game
+    }
+}
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {
