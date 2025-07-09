@@ -1,15 +1,34 @@
 export default class MessageProtocol {
     constructor() {
         this.MESSAGE_TYPES = {
-            PLAYER_JOIN: 'player-join',
-            PLAYER_MOVE: 'player-move',
-            BOMB_PLACE: 'bomb-place',
-            BOMB_EXPLODE: 'bomb-explode',
-            POWERUP_COLLECT: 'powerup-collect',
-            CHAT_MESSAGE: 'chat-message',
-            GAME_START: 'game-start',
-            GAME_END: 'game-end'
-        };
+            // room management
+            JOIN_ROOM: 'JOIN_ROOM',
+            LEAVE_ROOM: 'LEAVE_ROOM',
+            ROOM_JOINED: 'ROOM_JOINED',
+            ROOM_LEFT: 'ROOM_LEFT',
+            PLAYER_JOINED: 'PLAYER_JOINED',
+            PLAYER_LEFT: 'PLAYER_LEFT',
+
+            // game control
+            PLAYER_READY: 'PLAYER_READY',
+            GAME_START: 'GAME_START',
+            GAME_END: 'GAME_END',
+
+            // gameplay
+            PLAYER_JOIN: 'PLAYER_JOIN',
+            PLAYER_MOVE: 'PLAYER_MOVE',
+            BOMB_PLACED: 'BOMB_PLACED',
+            BOMB_EXPLODED: 'BOMB_EXPLODED',
+            POWERUP_COLLECT: 'POWERUP_COLLECT',
+            CHAT_MESSAGE: 'CHAT_MESSAGE',
+
+            // state sync
+            ROOM_STATE: 'ROOM_STATE',
+            GAME_STATE: 'GAME_STATE',
+
+            // error handling
+            ERROR: 'ERROR',
+        }
     }
     
     // Message creation methods will be added in later tasks
