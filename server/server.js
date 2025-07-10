@@ -160,7 +160,91 @@ function cleanUpEmptyRooms() {
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {
-    console.log('A user connected');
+    console.log('User connected:', socket.id);
+
+
+    // join room event
+    socket.on(MESSAGE_TYPES.JOIN_ROOM, (data) => {
+        try {
+
+            const { nickname, roomId } = data
+
+            if (!nickname || nickname.trim().length < 0 || nickname.trim().length > 20) {
+                socket.emit(MESSAGE_TYPES.ERROR, { message: 'Nickname must be between 2 and 20 characters', type: 'INVALID_NICKNAME' });
+                return
+                
+            }
+
+            // check if this player is already in a room or not
+            if (playerRooms.has(socket.id)){
+                socket.emit(MESSAGE_TYPES.ERROR, { message: 'You are already in a room', type: 'ALREADY_IN_ROOM' })
+                return
+            }
+
+            let targetRoomId = roomId
+            if(!targetRoomId){
+                targetRoomId = findAvailableRoom();
+                if (!targetRoomId) {
+                    targetRoomId = createRoom(); // Create a new room if no available room found
+                }
+            }
+
+            const room = rooms.get(targetRoomId)
+            if (!room) {
+                room = new GameRoom(targetRoomId)
+                rooms.set(targetRoomId, room)
+            }
+
+            // check if the room is full
+            if (room.isFull()) {
+                socket.emit(MESSAGE_TYPES.ERROR, { message: 'Room is full', type: 'ROOM_FULL' })
+                return
+            }
+
+            // check if game is already in  progress
+            if (room.gameState !== 'waiting') {
+                socket.emit(MESSAGE_TYPES.ERROR, { message: 'Game is already in progress', type: 'GAME_IN_PROGRESS' })
+                return
+            }
+
+            // check all players in the room have unique nicknames
+            const existingPlayer = room.getAllPlayers().find(p => p.nikname === nickname.trim())
+            if (existingPlayer) {
+                socket.emit(MESSAGE_TYPES.ERROR, { message: 'Nickname already taken in this room', type: 'NICKNAME_TAKEN' })
+                return
+            }
+
+            // finally add this player to the room
+            const success = room.addPlayer(socket.id, { nickname: nickname.trim() })
+            if (!success) {
+                socket.emit(MESSAGE_TYPES.ERROR, { message: 'Failed to join room', type: 'JOIN_FAILED' })
+                return
+            }
+
+            playerRooms.set(socket.id, targetRoomId); // Map player to room
+            socket.join(targetRoomId)
+
+            // Notify player that they have joined the room
+            socket.emit(MESSAGE_TYPES.ROOM_JOINED, {
+                roomId: targetRoomId,
+                player: room.getPlayer(socket.id),
+                players: room.getAllPlayers(),
+            })
+
+            // Notify other players in the room about the new player
+            socket.to(targetRoomId).emit(MESSAGE_TYPES.PLAYER_JOINED, {
+                player: room.getPlayer(socket.id),
+                players: room.getAllPlayers(),
+            })
+
+            console.log(`Player ${nickname} joined room ${targetRoomId}`)
+
+
+        } catch (error) {
+            console.error('Error joining room:', error);
+            socket.emit(MESSAGE_TYPES.ERROR, { message: 'Server error occurred', type: 'SERVER_ERROR' })
+        }
+    })
     
     socket.on('disconnect', () => {
         console.log('User disconnected');
