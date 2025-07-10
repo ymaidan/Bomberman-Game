@@ -126,6 +126,38 @@ class GameRoom {
 }
 
 
+const rooms = new Map(); // Store game rooms by roomId
+const playerRooms = new Map(); // Store playerId to roomId mapping
+
+// utill funcs 
+function findAvailableRoom(){
+    for (const [roomId, room] of rooms) {
+        if (!room.isFull() && room.gameState === 'waiting') {
+            return roomId; // Return the first available room
+        }
+    }
+    return null; // No available room found
+}
+
+
+function createRoom() {
+    const roomId = `room_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`; // Unique room ID
+    const room = new GameRoom(roomId)
+    rooms.set(roomId, room)
+    console.log(`Room created: ${roomId}`)
+    return roomId; // Return the new room ID
+}
+
+function cleanUpEmptyRooms() {
+    for (const [roomId, room] of rooms) {
+        if (room.isEmpty()) {
+            rooms.delete(roomId);
+            console.log(`Room ${roomId} has been deleted due to inactivity.`);
+        }
+    }
+}
+
+
 // Socket.IO connection handling
 io.on('connection', (socket) => {
     console.log('A user connected');
