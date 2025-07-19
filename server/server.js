@@ -245,11 +245,46 @@ io.on('connection', (socket) => {
             socket.emit(MESSAGE_TYPES.ERROR, { message: 'Server error occurred', type: 'SERVER_ERROR' })
         }
     })
+
+    socket.on(MESSAGE_TYPES.LEAVE_ROOM, () => {
+        handlePlayerLeave(socket);
+    })
     
     socket.on('disconnect', () => {
-        console.log('User disconnected');
+        console.log(`User disconnected: ${socket.id}`);
+        handlePlayerLeave(socket); 
     });
+
+    function handlePlayerLeave(socket) {
+        const roomId = playerRooms.get(socket.id)
+        if (!roomId) return
+
+        const room = rooms.get(roomId)
+        if (!room) return
+
+        const player = room.getPlayer(socket.id)
+        if(player){ 
+            playerRooms.delete(socket.id); // Remove player from mapping
+
+
+            // Notify other players in the room about the player leaving
+            socket.to(roomId).emit(MESSAGE_TYPES.PLAYER_LEFT, {
+            playerId: socket.id,
+            nickname: player ? player.nikname : 'Unknown',
+            players: room.getAllPlayers(),
+            })
+            
+            socket.leave(roomId); // Leave socket room
+
+            console.log(`Player ID:${socket.id}, nickname:${player ? player.nickname : 'Unknown'} left room ${roomId}`)
+    
+        }
+        setTimeout(cleanUpEmptyRooms, 1000) // Clean up empty rooms after 1 second
+ }
 });
+
+// periodically check for empty rooms and clean them up
+setInterval(cleanUpEmptyRooms, 30000); // Check every 30 seconds
 
 const PORT = process.env.PORT || 3000;
 httpServer.listen(PORT, () => {
