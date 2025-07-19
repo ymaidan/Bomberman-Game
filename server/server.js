@@ -314,6 +314,55 @@ io.on('connection', (socket) => {
 
 
 
+    // handle bomb placement
+    socket.on(MESSAGE_TYPES.BOMB_PLACED, (data) => {
+        const roomId = playerRooms.get(socket.id)
+        if (!roomId) return
+
+        const room = rooms.get(roomId)
+        if (!room || room.gameState !== 'playing') return // Ignore if room is not found or game is not in progress
+
+        const player = room.getPlayer(socket.id)
+        if (!player) return
+
+     // new bomb object
+        const bomb = {
+            id: `bomb_${Date.now()}_${socket.id}`, // to be unique
+            playerId: socket.id,
+            x: data.x || player.x, // use player position if not provided
+            y: data.y || player.y,
+            range: player.bombRange,
+            timestamp: Date.now()
+        }
+
+
+        // add bomb to the room's bomb list
+        room.bombs.push(bomb)
+
+        // z3z3 all players in the room about the new bomb lol 
+        io.to(roomId).emit(MESSAGE_TYPES.BOMB_PLACED, bomb)
+
+        // set a timeout to handle bomb explosion after 3 seconds
+        setTimeout(() => {
+            const bombIndex = room.bombs.findIndex(b => b.id === bomb.id)
+            if (bombIndex !== -1) {
+                room.bombs.splice(bombIndex, 1) // remove bomb from the list
+
+                // notify all players about the bomb explosion
+                io.to(roomId).emit(MESSAGE_TYPES.BOMB_EXPLODED, {
+                    bombId: bomb.id,
+                    x: bomb.x,
+                    y: bomb.y,
+                    range: bomb.range,
+                })
+            }
+        }, 3000) // 3 seconds delay for explosion
+
+
+    })
+
+
+
 
 
 
