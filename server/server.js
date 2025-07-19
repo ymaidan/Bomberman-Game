@@ -249,6 +249,43 @@ io.on('connection', (socket) => {
     socket.on(MESSAGE_TYPES.LEAVE_ROOM, () => {
         handlePlayerLeave(socket);
     })
+
+
+    // player ready handling
+    socket.on(MESSAGE_TYPES.PLAYER_READY, () => {
+        const roomId = playerRooms.get(socket.id)
+        if (!roomId) return
+
+        const room = rooms.get(roomId)
+        if (!room) return
+
+        const player = room.getPlayer(socket.id)
+
+        if(player) {
+            player.isReady = true // set player as ready
+
+            // and noti all players in the room 
+            socket.to(roomId).emit(MESSAGE_TYPES.PLAYER_READY, {
+                players: room.getAllPlayers(),
+                gameState: room.gameState,
+            })
+
+            // check if the game can be started
+            if (room.canStartGame()) {
+                // if yup then start the game
+                room.startGame()
+                // notify all players in the room
+                io.to(roomId).emit(MESSAGE_TYPES.GAME_START, {
+                    players: room.getAllPlayers(),
+                    gameStartTime: room.gameStartTime,
+                })
+            }
+        }
+    })
+
+
+
+
     
     socket.on('disconnect', () => {
         console.log(`User disconnected: ${socket.id}`);
