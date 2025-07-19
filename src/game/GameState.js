@@ -9,7 +9,8 @@ export default class GameState {
             powerUps: [],
             map: null,
             fps: 0,
-            frameTime: 0
+            frameTime: 0,
+            gameData: null
         });
     }
     
@@ -30,5 +31,10 @@ export default class GameState {
     
     setGamePhase(phase) {
         this.store.setState({ gamePhase: phase });
+    }
+    
+    // Add the missing setState method
+    setState(newState) {
+        this.store.setState(newState);
     }
 } 

@@ -14,7 +14,7 @@ export default class NetworkManager {
     }
 
     // Connect to the server
-    connect(serverUrl = 'http://localhost:3000') {
+    connect(serverUrl = 'http://10.1.206.37:3000') {
         return new Promise((resolve, reject) => {
             try {
                 this.socket = io(serverUrl);
@@ -59,6 +59,17 @@ export default class NetworkManager {
 
         this.socket.on(this.messageTypes.PLAYER_LEFT, (data) => {
             this.emit('playerLeft', data);
+        });
+
+        // Add room left handler
+        this.socket.on(this.messageTypes.ROOM_LEFT, (data) => {
+            this.roomId = null;
+            this.emit('roomLeft', data);
+        });
+
+        // Add server timer handler
+        this.socket.on(this.messageTypes.GAME_START_TIMER, (data) => {
+            this.emit('gameStartTimer', data);
         });
 
         this.socket.on(this.messageTypes.GAME_START, (data) => {

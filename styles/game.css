@@ -437,3 +437,203 @@ TODO: Add retro game board styles here
         font-size: 2em;
     }
 }
+
+/* ==========================================
+   GAME MAP STYLES - RETRO PIXEL STYLE  
+   ========================================== */
+
+.game-screen {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #0a5d0a;
+    min-height: 100vh;
+}
+
+.game-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.game-header h1 {
+    color: #ffff00;
+    font-size: 2.5em;
+    text-shadow: 
+        3px 0 0 #000,
+        -3px 0 0 #000,
+        0 3px 0 #000,
+        0 -3px 0 #000;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+.game-info {
+    color: #fff;
+    font-size: 1.2em;
+    font-family: 'Courier New', monospace;
+    background: #333;
+    padding: 10px 20px;
+    border: 3px solid #000;
+    border-style: outset;
+    display: inline-block;
+    box-shadow: 
+        inset -2px -2px 0 #111,
+        inset 2px 2px 0 #555,
+        3px 3px 0 #000;
+}
+
+.game-map {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: #222;
+    padding: 15px;
+    border: 6px solid #000;
+    border-style: outset;
+    border-radius: 8px;
+    margin: 20px auto;
+    box-shadow: 
+        inset -4px -4px 0 #111,
+        inset 4px 4px 0 #444,
+        6px 6px 0 #000;
+    max-width: fit-content;
+}
+
+.map-row {
+    display: flex;
+    gap: 2px;
+}
+
+.map-cell {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    border: 1px solid #444;
+    image-rendering: pixelated;
+}
+
+.map-cell.wall {
+    background: #8B4513;
+    border: 2px solid #000;
+    border-style: outset;
+    box-shadow: 
+        inset -1px -1px 0 #654321,
+        inset 1px 1px 0 #CD853F;
+}
+
+.map-cell.empty {
+    background: #90EE90;
+    border: 1px solid #666;
+    box-shadow: inset 0 0 2px rgba(0,0,0,0.3);
+}
+
+.map-cell.wall:hover {
+    background: #A0522D;
+}
+
+.map-cell.empty:hover {
+    background: #98FB98;
+}
+
+.players-list {
+    background: #333;
+    border: 4px solid #000;
+    border-style: outset;
+    padding: 15px;
+    border-radius: 4px;
+    margin-top: 15px;
+    box-shadow: 
+        inset -2px -2px 0 #111,
+        inset 2px 2px 0 #555,
+        4px 4px 0 #000;
+}
+
+.players-list h3 {
+    color: #ffff00;
+    margin-bottom: 10px;
+    font-family: 'Courier New', monospace;
+    text-shadow: 2px 2px 0 #000;
+    letter-spacing: 1px;
+}
+
+.player-info {
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    margin: 8px 0;
+    padding: 8px;
+    background: #444;
+    border: 2px solid #000;
+    border-style: inset;
+    text-shadow: 1px 1px 0 #000;
+}
+
+/* Leave Room Button */
+.leave-room-btn {
+    background: #ff4444;
+    color: white;
+    border: 3px solid #000;
+    border-style: outset;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-left: 10px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    text-transform: uppercase;
+    box-shadow: 
+        inset -2px -2px 0 #cc0000,
+        inset 2px 2px 0 #ff8888,
+        3px 3px 0 #000;
+}
+
+.leave-room-btn:hover {
+    background: #ff6666;
+    transform: translate(1px, 1px);
+    box-shadow: 
+        inset -2px -2px 0 #cc0000,
+        inset 2px 2px 0 #ff8888,
+        2px 2px 0 #000;
+}
+
+.leave-room-btn:active {
+    border-style: inset;
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 #cc0000;
+}
+
+/* Auto Name Button */
+.auto-name-btn {
+    background: #4444ff;
+    color: white;
+    border: 3px solid #000;
+    border-style: outset;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 10px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    text-transform: uppercase;
+    box-shadow: 
+        inset -2px -2px 0 #0000cc,
+        inset 2px 2px 0 #8888ff,
+        3px 3px 0 #000;
+}
+
+.auto-name-btn:hover {
+    background: #6666ff;
+    transform: translate(1px, 1px);
+    box-shadow: 
+        inset -2px -2px 0 #0000cc,
+        inset 2px 2px 0 #8888ff,
+        2px 2px 0 #000;
+}
+
+.auto-name-btn:active {
+    border-style: inset;
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 #0000cc;
+}

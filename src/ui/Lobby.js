@@ -67,7 +67,7 @@ export default class Lobby {
             console.log('✅ Joined room successfully:', data);
             this.players = data.players;
             this.currentView = 'waiting';
-            this.startTimerLogic();
+            // Remove this: this.startTimerLogic();
             this.rerender();
         });
 
@@ -83,9 +83,37 @@ export default class Lobby {
             this.rerender();
         });
 
+        // Handle when YOU leave the room
+        this.networkManager.on('roomLeft', (data) => {
+            console.log('🚪 You left the room:', data);
+            this.currentView = 'nickname';
+            this.players = [];
+            this.rerender();
+        });
+
+        // Handle server timer start (synchronized for all players)
+        this.networkManager.on('gameStartTimer', (data) => {
+            console.log('⏰ Server timer started:', data);
+            this.startServerTimer(data.duration, data.timestamp);
+        });
+
         this.networkManager.on('gameStart', (data) => {
             console.log('🚀 Game starting!', data);
+            console.log('🎯 Current game phase before:', this.gameState.getState().gamePhase);
+            
+            // Clear any running timers
+            this.timers.forEach(timer => clearInterval(timer));
+            this.timers = [];
+            
+            // Transition to game/map view
             this.gameState.setGamePhase('playing');
+            this.gameState.setState({ 
+                gameData: data,
+                players: data.players 
+            });
+            
+            console.log('🎯 Current game phase after:', this.gameState.getState().gamePhase);
+            console.log('✅ Game state updated - should transition to map');
         });
 
         this.networkManager.on('error', (data) => {
@@ -95,6 +123,52 @@ export default class Lobby {
         });
         
         console.log('✅ Network handlers set up complete');
+    }
+
+    // New method to handle server-synchronized timer
+    startServerTimer(duration, serverTimestamp) {
+        console.log('⏰ Starting synchronized timer:', duration, 'ms');
+        
+        // Calculate time already elapsed since server started timer
+        const now = Date.now();
+        const elapsed = now - serverTimestamp;
+        const remaining = Math.max(0, duration - elapsed);
+        
+        this.countdownTimer = remaining;
+        this.waitTimer = 0;
+        
+        const interval = setInterval(() => {
+            this.countdownTimer -= 100;
+            this.rerender();
+            
+            if (this.countdownTimer <= 0) {
+                clearInterval(interval);
+                console.log('⏰ Client timer finished - waiting for server game start');
+            }
+        }, 100);
+        
+        this.timers.push(interval);
+    }
+
+    // Remove the old timer methods and replace with simplified ones
+    startTimerLogic() {
+        // This method is no longer needed - server handles timing
+        console.log('ℹ️ Timer logic handled by server');
+    }
+
+    startWaitTimer() {
+        // This method is no longer needed - server handles timing
+        console.log('ℹ️ Wait timer handled by server');
+    }
+
+    startCountdown() {
+        // This method is no longer needed - server handles timing
+        console.log('ℹ️ Countdown handled by server');
+    }
+
+    startGame() {
+        // This method is no longer needed - server handles game start
+        console.log('ℹ️ Game start handled by server');
     }
 
     // Task 13: Create nickname entry screen
@@ -178,7 +252,23 @@ export default class Lobby {
                 // Task 13: Player counter
                 DOM.createElement('div', { class: 'player-counter' }, [
                     `${playerCount}/4 Players Connected`
-                ])
+                ]),
+                // Add Leave Room button
+                DOM.createElement('button', {
+                    class: 'leave-room-btn',
+                    onclick: () => {
+                        console.log('🚪 Leave Room clicked!');
+                        this.leaveRoom();
+                    }
+                }, ['🚪 Leave Room']),
+                // Temporary test button
+                DOM.createElement('button', {
+                    class: 'auto-name-btn',
+                    onclick: () => {
+                        console.log('🧪 TEST: Manual transition to map');
+                        this.gameState.setGamePhase('playing');
+                    }
+                }, ['🧪 Test Map'])
             ]),
             
             // Task 13: Show connected players list with their nicknames
@@ -288,68 +378,23 @@ export default class Lobby {
 
     // Task 13: Timer logic (README requirements)
     startTimerLogic() {
-        setTimeout(() => {
-            const playerCount = this.players.length;
-            
-            // README: "If there are 4 players before 20 seconds, 10 seconds timer starts"
-            if (playerCount === 4) {
-                this.startCountdown();
-                return;
-            }
-            
-            // README: "If more than 2 players and doesn't reach 4 before 20 seconds"
-            if (playerCount >= 2) {
-                this.startWaitTimer();
-            }
-        }, 100);
+        // This method is no longer needed - server handles timing
+        console.log('ℹ️ Timer logic handled by server');
     }
 
-    // Task 13: 20-second wait timer
     startWaitTimer() {
-        this.waitTimer = 20000; // 20 seconds
-        
-        const interval = setInterval(() => {
-            this.waitTimer -= 100;
-            this.rerender();
-            
-            if (this.waitTimer <= 0) {
-                clearInterval(interval);
-                this.startCountdown();
-            }
-            
-            // Check if 4 players joined during wait
-            if (this.players.length === 4) {
-                clearInterval(interval);
-                this.waitTimer = 0;
-                this.startCountdown();
-            }
-        }, 100);
-        
-        this.timers.push(interval);
+        // This method is no longer needed - server handles timing
+        console.log('ℹ️ Wait timer handled by server');
     }
 
-    // Task 13: 10-second countdown
     startCountdown() {
-        this.countdownTimer = 10000; // 10 seconds
-        this.waitTimer = 0;
-        
-        const interval = setInterval(() => {
-            this.countdownTimer -= 100;
-            this.rerender();
-            
-            if (this.countdownTimer <= 0) {
-                clearInterval(interval);
-                this.startGame();
-            }
-        }, 100);
-        
-        this.timers.push(interval);
+        // This method is no longer needed - server handles timing
+        console.log('ℹ️ Countdown handled by server');
     }
 
-    // Task 13: Start the actual game
     startGame() {
-        this.networkManager.playerReady();
-        console.log('Player ready for game start!');
+        // This method is no longer needed - server handles game start
+        console.log('ℹ️ Game start handled by server');
     }
 
     rerender() {
@@ -362,5 +407,34 @@ export default class Lobby {
     destroy() {
         this.timers.forEach(timer => clearInterval(timer));
         this.networkManager.disconnect();
+    }
+
+    // Leave the current room
+    leaveRoom() {
+        try {
+            console.log('🚪 Leaving room...');
+            
+            // Clear timers
+            this.timers.forEach(timer => clearInterval(timer));
+            this.timers = [];
+            
+            // Reset state
+            this.waitTimer = 0;
+            this.countdownTimer = 0;
+            this.players = [];
+            this.currentView = 'nickname';
+            this.nickname = '';
+            
+            // Leave room via network
+            this.networkManager.leaveRoom();
+            
+            console.log('✅ Left room successfully');
+            this.rerender();
+            
+        } catch (error) {
+            console.error('❌ Failed to leave room:', error);
+            this.error = 'Failed to leave room. Please refresh the page.';
+            this.rerender();
+        }
     }
 } 

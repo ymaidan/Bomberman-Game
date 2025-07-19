@@ -28,6 +28,7 @@ const MESSAGE_TYPES = {
             // game control
             PLAYER_READY: 'PLAYER_READY',
             GAME_START: 'GAME_START',
+            GAME_START_TIMER: 'GAME_START_TIMER', // Added for timer notification
             GAME_END: 'GAME_END',
 
             // gameplay
@@ -129,6 +130,55 @@ class GameRoom {
 
 const rooms = new Map(); // Store game rooms by roomId
 const playerRooms = new Map(); // Store playerId to roomId mapping
+
+// Add this new function after the GameRoom class
+function startGameForRoom(roomId) {
+    const room = rooms.get(roomId);
+    if (!room) return;
+
+    console.log('🚀 SERVER: Starting game for room:', roomId);
+    
+    // Start the game
+    room.startGame();
+    
+    // Notify all players in the room
+    io.to(roomId).emit(MESSAGE_TYPES.GAME_START, {
+        players: room.getAllPlayers(),
+        gameStartTime: room.gameStartTime,
+        roomId: roomId
+    });
+
+    console.log('✅ SERVER: Game started for room:', roomId);
+}
+
+// Add timer management for rooms
+const roomTimers = new Map();
+
+// Add this function to start room timer
+function startRoomTimer(roomId) {
+    console.log('⏰ SERVER: Starting room timer for:', roomId);
+    
+    // Clear any existing timer
+    if (roomTimers.has(roomId)) {
+        clearTimeout(roomTimers.get(roomId));
+    }
+
+    // Start 5-second timer (you can adjust this)
+    const timer = setTimeout(() => {
+        console.log('⏰ SERVER: Room timer expired, starting game for:', roomId);
+        startGameForRoom(roomId);
+        roomTimers.delete(roomId);
+    }, 5000); // 5 seconds for testing
+
+    roomTimers.set(roomId, timer);
+
+    // Notify all players about timer start
+    io.to(roomId).emit(MESSAGE_TYPES.GAME_START_TIMER, {
+        duration: 5000,
+        timestamp: Date.now()
+    });
+}
+
 
 // utill funcs 
 function findAvailableRoom(){
@@ -260,7 +310,15 @@ io.on('connection', (socket) => {
                 players: allPlayers,
             })
 
+            // After successfully adding player and notifying others, add this:
             console.log(`✅ SERVER: Player ${nickname} joined room ${targetRoomId}`)
+
+            // Check if we should start the game timer
+            const playerCount = room.getAllPlayers().length;
+            if (playerCount >= 2 && room.gameState === 'waiting') {
+                console.log('⏰ SERVER: Starting game timer for room with', playerCount, 'players');
+                startRoomTimer(targetRoomId);
+            }
 
         } catch (error) {
             console.error('💥 SERVER ERROR in JOIN_ROOM:', error);
@@ -398,31 +456,51 @@ io.on('connection', (socket) => {
     });
 
     function handlePlayerLeave(socket) {
+        console.log('🚪 SERVER: Player leaving:', socket.id);
+        
         const roomId = playerRooms.get(socket.id)
-        if (!roomId) return
+        if (!roomId) {
+            console.log('🚪 SERVER: Player not in any room');
+            return;
+        }
 
         const room = rooms.get(roomId)
-        if (!room) return
+        if (!room) {
+            console.log('🚪 SERVER: Room not found');
+            return;
+        }
 
         const player = room.getPlayer(socket.id)
+        console.log('🚪 SERVER: Player leaving room:', player?.nikname || 'Unknown');
+        
         if(player){ 
+            // Remove player from room
+            room.removePlayer(socket.id);
             playerRooms.delete(socket.id); // Remove player from mapping
+            socket.leave(roomId); // Leave socket room
 
+            // Get updated player list
+            const remainingPlayers = room.getAllPlayers();
+            console.log('📤 SERVER: Remaining players:', remainingPlayers.length);
+
+            // Notify player that they left
+            socket.emit(MESSAGE_TYPES.ROOM_LEFT, {
+                message: 'You left the room successfully'
+            });
 
             // Notify other players in the room about the player leaving
             socket.to(roomId).emit(MESSAGE_TYPES.PLAYER_LEFT, {
-            playerId: socket.id,
-            nickname: player ? player.nikname : 'Unknown',
-            players: room.getAllPlayers(),
-            })
-            
-            socket.leave(roomId); // Leave socket room
+                playerId: socket.id,
+                nickname: player.nikname || 'Unknown',
+                players: remainingPlayers, // Send updated player list
+            });
 
-            console.log(`Player ID:${socket.id}, nickname:${player ? player.nickname : 'Unknown'} left room ${roomId}`)
-    
+            console.log(`✅ SERVER: Player ${player.nikname || 'Unknown'} left room ${roomId}`);
         }
-        setTimeout(cleanUpEmptyRooms, 1000) // Clean up empty rooms after 1 second
- }
+        
+        // Clean up empty rooms after a delay
+        setTimeout(cleanUpEmptyRooms, 1000);
+    }
 });
 
 // periodically check for empty rooms and clean them up
