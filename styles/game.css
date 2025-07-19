@@ -778,3 +778,24 @@ TODO: Add retro game board styles here
     align-items: center;
     justify-content: center;
 }
+
+.ready-countdown-section {
+    background: linear-gradient(45deg, #4CAF50, #45a049);
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    margin: 10px 0;
+    color: white;
+    font-weight: bold;
+}
+
+.ready-countdown-message {
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+.ready-countdown-timer {
+    font-size: 24px;
+    color: #ffff00;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+}

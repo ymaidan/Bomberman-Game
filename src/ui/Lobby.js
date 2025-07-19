@@ -15,6 +15,10 @@ export default class Lobby {
         this.error = null;
         this.isConnecting = false;
         
+        // Add render throttling
+        this.isRendering = false;
+        this.pendingRender = false;
+        
         // Initialize network manager
         this.networkManager = new NetworkManager();
         this.setupNetworkHandlers();
@@ -91,7 +95,13 @@ export default class Lobby {
 
         this.networkManager.on('gameStartTimer', (data) => {
             console.log('⏰ Server timer started:', data);
-            this.startServerTimer(data.duration, data.timestamp);
+            
+            if (data.type === 'READY_COUNTDOWN') {
+                console.log('🚀 All players ready - starting countdown!');
+                this.startReadyCountdown(data.duration, data.timestamp, data.message);
+            } else {
+                this.startServerTimer(data.duration, data.timestamp);
+            }
         });
 
         // Handle player ready updates
@@ -121,10 +131,28 @@ export default class Lobby {
             this.rerender();
         });
         
+        // Handle timer expiration (kick back to home)
+        this.networkManager.on('timerExpired', (data) => {
+            console.log('⏰ Timer expired - going back to home:', data);
+            
+            // Clear timers
+            this.timers.forEach(timer => clearInterval(timer));
+            this.timers = [];
+            
+            // Reset to nickname screen
+            this.currentView = 'nickname';
+            this.players = [];
+            this.countdownTimer = 0;
+            this.waitTimer = 0;
+            this.error = data.message || 'Time expired! Please try again.';
+            
+            this.rerender();
+        });
+
         console.log('✅ Network handlers set up complete');
     }
 
-    // New method to handle server-synchronized timer (NO RENDERS)
+    // Server timer with DIRECT DOM updates (no rerender calls)
     startServerTimer(duration, serverTimestamp) {
         console.log('⏰ Starting synchronized timer:', duration, 'ms');
         
@@ -135,17 +163,22 @@ export default class Lobby {
         
         this.countdownTimer = remaining;
         this.waitTimer = 0;
+        this.isReadyCountdown = false;
         
-        // Create the timer but DON'T call rerender
+        // Render ONCE to show the initial timer
+        this.rerender();
+        
+        // Update timer via direct DOM manipulation (no rerender needed)
         const interval = setInterval(() => {
             this.countdownTimer -= 100;
             
-            // Don't render during countdown - only when timer finishes
+            // Update DOM directly without rerendering
+            this.updateTimerDisplay();
+            
             if (this.countdownTimer <= 0) {
                 clearInterval(interval);
-                console.log('⏰ Client timer finished - waiting for server game start');
-                // Only render when timer actually ends
-                this.rerender();
+                console.log('⏰ Client timer finished - waiting for server response');
+                // Don't rerender here - let the server response handle it
             }
         }, 100);
         
@@ -171,6 +204,59 @@ export default class Lobby {
     startGame() {
         // This method is no longer needed - server handles game start
         console.log('ℹ️ Game start handled by server');
+    }
+
+    // Handle ready countdown with DIRECT DOM updates (no rerender calls)
+    startReadyCountdown(duration, serverTimestamp, message) {
+        console.log('🚀 Starting ready countdown:', duration, 'ms');
+        
+        // Clear any existing timers
+        this.timers.forEach(timer => clearInterval(timer));
+        this.timers = [];
+        
+        // Calculate time already elapsed since server started countdown
+        const now = Date.now();
+        const elapsed = now - serverTimestamp;
+        const remaining = Math.max(0, duration - elapsed);
+        
+        this.countdownTimer = remaining;
+        this.countdownMessage = message || 'Game starting soon...';
+        this.isReadyCountdown = true;
+        
+        // Render ONCE to show the countdown UI
+        this.rerender();
+        
+        // Update timer via direct DOM manipulation (no rerender needed)
+        const interval = setInterval(() => {
+            this.countdownTimer -= 100;
+            
+            // Update DOM directly without rerendering
+            this.updateTimerDisplay();
+            
+            if (this.countdownTimer <= 0) {
+                clearInterval(interval);
+                console.log('🚀 Ready countdown finished - game should start!');
+                this.isReadyCountdown = false;
+                // Don't rerender here - game start will handle the transition
+            }
+        }, 100);
+        
+        this.timers.push(interval);
+    }
+
+    // Update timer display directly in DOM
+    updateTimerDisplay() {
+        const timerElement = document.querySelector('.ready-countdown-timer');
+        if (timerElement && this.isReadyCountdown) {
+            const seconds = Math.ceil(this.countdownTimer / 1000);
+            timerElement.textContent = `🚀 Starting in ${seconds}s`;
+        }
+        
+        const regularTimerElement = document.querySelector('.timer-display');
+        if (regularTimerElement && !this.isReadyCountdown && this.countdownTimer > 0) {
+            const seconds = Math.ceil(this.countdownTimer / 1000);
+            regularTimerElement.textContent = `⏰ Timer: ${seconds}s remaining`;
+        }
     }
 
     // Task 13: Create nickname entry screen
@@ -409,11 +495,29 @@ export default class Lobby {
         console.log('ℹ️ Game start handled by server');
     }
 
-    // Simple rerender that only calls onUpdate
+    // Throttled rerender that prevents multiple rapid renders
     rerender() {
+        if (this.isRendering) {
+            this.pendingRender = true;
+            return;
+        }
+        
+        this.isRendering = true;
+        
         if (this.onUpdate) {
             this.onUpdate();
         }
+        
+        // Use requestAnimationFrame to ensure smooth rendering
+        requestAnimationFrame(() => {
+            this.isRendering = false;
+            
+            // If there was a pending render request, execute it
+            if (this.pendingRender) {
+                this.pendingRender = false;
+                this.rerender();
+            }
+        });
     }
 
     // Cleanup when component is destroyed
@@ -502,15 +606,25 @@ export default class Lobby {
             DOM.createElement('div', { class: 'ready-info' }, [
                 `${readyPlayers}/${playerCount} players ready`
             ]),
-            DOM.createElement('div', { class: 'ready-message' }, [
+            
+            // Show ready countdown if active
+            this.isReadyCountdown ? DOM.createElement('div', { class: 'ready-countdown-section' }, [
+                DOM.createElement('div', { class: 'ready-countdown-message' }, [
+                    this.countdownMessage || 'All players ready! Game starting soon...'
+                ]),
+                DOM.createElement('div', { class: 'ready-countdown-timer' }, [
+                    `🚀 Starting in ${Math.ceil(this.countdownTimer / 1000)}s`
+                ])
+            ]) : DOM.createElement('div', { class: 'ready-message' }, [
                 allReady 
                     ? '🚀 All players ready! Game will start soon...'
                     : playerCount < 2 
                         ? '⏳ Waiting for more players to join...'
                         : '⏳ Waiting for all players to be ready...'
             ]),
-            // Show timer if running
-            this.countdownTimer > 0 ? DOM.createElement('div', { class: 'timer-display' }, [
+            
+            // Show regular timer if running
+            this.countdownTimer > 0 && !this.isReadyCountdown ? DOM.createElement('div', { class: 'timer-display' }, [
                 `⏰ Timer: ${Math.ceil(this.countdownTimer / 1000)}s remaining`
             ]) : null
         ].filter(Boolean));

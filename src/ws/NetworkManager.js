@@ -83,6 +83,11 @@ export default class NetworkManager {
             console.error('Server error:', data);
             this.emit('error', data);
         });
+
+        // Add timer expiration handler
+        this.socket.on(this.messageTypes.TIMER_EXPIRED, (data) => {
+            this.emit('timerExpired', data);
+        });
     }
 
     // Join a room with nickname
