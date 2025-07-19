@@ -4,25 +4,31 @@ import Lobby from './src/ui/Lobby.js';
 import Map from './src/game/Map.js';
 
 const gameState = new GameState();
-
-// Create components
 const lobby = new Lobby(gameState);
 const map = new Map(gameState);
 
-// Set up lobby update callback
-lobby.onUpdate = () => {
-    renderCurrentView();
-};
+let currentPhase = 'lobby';
+let renderCount = 0;
 
-// Function to render based on game phase
 function renderCurrentView() {
-    const state = gameState.getState();
-    console.log('🎯 MAIN: Rendering view for game phase:', state.gamePhase);
+    renderCount++;
+    console.log(`🎯 MAIN: Render #${renderCount} for phase:`, currentPhase);
     
     let currentComponent;
-    
-    if (state.gamePhase === 'playing') {
+    if (currentPhase === 'playing') {
         console.log('🗺️ MAIN: Rendering MAP view');
+        
+        // Set game data when transitioning to playing
+        if (window.gameData) {
+            gameState.setState({
+                gamePhase: 'playing',
+                players: window.gameData.players || [],
+                gameData: window.gameData
+            });
+            // Clear the temporary data
+            window.gameData = null;
+        }
+        
         currentComponent = map;
     } else {
         console.log('🏠 MAIN: Rendering LOBBY view');
@@ -32,11 +38,22 @@ function renderCurrentView() {
     DOM.render(currentComponent.render(), document.getElementById('app'));
 }
 
+// Simple phase change function
+window.changePhase = (newPhase) => {
+    if (newPhase !== currentPhase) {  // Only change if different
+        console.log('🔄 MAIN: Phase change:', currentPhase, '→', newPhase);
+        currentPhase = newPhase;
+        renderCurrentView();
+    }
+};
+
+// Lobby only triggers renders, no gameState involvement
+lobby.onUpdate = () => {
+    // Only render if we're still in lobby phase
+    if (currentPhase === 'lobby') {
+        renderCurrentView();
+    }
+};
+
 // Initial render
 renderCurrentView();
-
-// Subscribe to game state changes for automatic re-rendering
-gameState.subscribe((state) => {
-    console.log('🔄 MAIN: Game state changed:', state.gamePhase);
-    renderCurrentView();
-});

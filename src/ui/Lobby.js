@@ -67,7 +67,6 @@ export default class Lobby {
             console.log('✅ Joined room successfully:', data);
             this.players = data.players;
             this.currentView = 'waiting';
-            // Remove this: this.startTimerLogic();
             this.rerender();
         });
 
@@ -83,7 +82,6 @@ export default class Lobby {
             this.rerender();
         });
 
-        // Handle when YOU leave the room
         this.networkManager.on('roomLeft', (data) => {
             console.log('🚪 You left the room:', data);
             this.currentView = 'nickname';
@@ -91,29 +89,30 @@ export default class Lobby {
             this.rerender();
         });
 
-        // Handle server timer start (synchronized for all players)
         this.networkManager.on('gameStartTimer', (data) => {
             console.log('⏰ Server timer started:', data);
             this.startServerTimer(data.duration, data.timestamp);
         });
 
+        // Handle player ready updates
+        this.networkManager.on('playerReady', (data) => {
+            console.log('✅ Player ready update:', data);
+            this.players = data.players;
+            this.rerender(); // This now triggers gameState update
+        });
+
         this.networkManager.on('gameStart', (data) => {
             console.log('🚀 Game starting!', data);
-            console.log('🎯 Current game phase before:', this.gameState.getState().gamePhase);
             
             // Clear any running timers
             this.timers.forEach(timer => clearInterval(timer));
             this.timers = [];
             
-            // Transition to game/map view
-            this.gameState.setGamePhase('playing');
-            this.gameState.setState({ 
-                gameData: data,
-                players: data.players 
-            });
+            // Store the player data for the map to use
+            window.gameData = data;
             
-            console.log('🎯 Current game phase after:', this.gameState.getState().gamePhase);
-            console.log('✅ Game state updated - should transition to map');
+            // Use the global phase change function
+            window.changePhase('playing');
         });
 
         this.networkManager.on('error', (data) => {
@@ -125,7 +124,7 @@ export default class Lobby {
         console.log('✅ Network handlers set up complete');
     }
 
-    // New method to handle server-synchronized timer
+    // New method to handle server-synchronized timer (NO RENDERS)
     startServerTimer(duration, serverTimestamp) {
         console.log('⏰ Starting synchronized timer:', duration, 'ms');
         
@@ -137,13 +136,16 @@ export default class Lobby {
         this.countdownTimer = remaining;
         this.waitTimer = 0;
         
+        // Create the timer but DON'T call rerender
         const interval = setInterval(() => {
             this.countdownTimer -= 100;
-            this.rerender();
             
+            // Don't render during countdown - only when timer finishes
             if (this.countdownTimer <= 0) {
                 clearInterval(interval);
                 console.log('⏰ Client timer finished - waiting for server game start');
+                // Only render when timer actually ends
+                this.rerender();
             }
         }, 100);
         
@@ -253,39 +255,49 @@ export default class Lobby {
                 DOM.createElement('div', { class: 'player-counter' }, [
                     `${playerCount}/4 Players Connected`
                 ]),
-                // Add Leave Room button
-                DOM.createElement('button', {
-                    class: 'leave-room-btn',
-                    onclick: () => {
-                        console.log('🚪 Leave Room clicked!');
-                        this.leaveRoom();
-                    }
-                }, ['🚪 Leave Room']),
-                // Temporary test button
-                DOM.createElement('button', {
-                    class: 'auto-name-btn',
-                    onclick: () => {
-                        console.log('🧪 TEST: Manual transition to map');
-                        this.gameState.setGamePhase('playing');
-                    }
-                }, ['🧪 Test Map'])
+                // Buttons container
+                DOM.createElement('div', { class: 'button-container' }, [
+                    // Ready/Unready toggle button
+                    this.createReadyButton(),
+                    // Leave Room button
+                    DOM.createElement('button', {
+                        class: 'leave-room-btn',
+                        onclick: () => {
+                            console.log('🚪 Leave Room clicked!');
+                            this.leaveRoom();
+                        }
+                    }, ['🚪 Leave Room']),
+                    // Test Map button (temporary)
+                    DOM.createElement('button', {
+                        class: 'auto-name-btn',
+                        onclick: () => {
+                            console.log('🧪 TEST: Manual transition to map');
+                            this.gameState.setGamePhase('playing');
+                        }
+                    }, ['🧪 Test Map'])
+                ])
             ]),
             
-            // Task 13: Show connected players list with their nicknames
+            // Task 13: Show connected players list with ready status
             DOM.createElement('div', { class: 'players-section' }, [
                 DOM.createElement('h3', {}, ['Connected Players:']),
                 DOM.createElement('div', { class: 'players-grid' }, 
                     this.players.map(player => 
-                        DOM.createElement('div', { class: 'player-card' }, [
+                        DOM.createElement('div', { 
+                            class: `player-card ${player.isReady ? 'ready' : 'not-ready'}`
+                        }, [
                             DOM.createElement('div', { class: 'player-avatar' }, ['👤']),
-                            DOM.createElement('div', { class: 'player-name' }, [player.nikname || player.nickname])
+                            DOM.createElement('div', { class: 'player-name' }, [player.nikname || player.nickname]),
+                            DOM.createElement('div', { class: 'ready-status' }, [
+                                player.isReady ? '✅ Ready' : '⏳ Waiting'
+                            ])
                         ])
                     )
                 )
             ]),
 
-            // Task 13: Timer displays
-            this.renderTimerSection(playerCount)
+            // Ready status display
+            this.renderReadyStatus(playerCount)
         ]);
     }
 
@@ -397,6 +409,7 @@ export default class Lobby {
         console.log('ℹ️ Game start handled by server');
     }
 
+    // Simple rerender that only calls onUpdate
     rerender() {
         if (this.onUpdate) {
             this.onUpdate();
@@ -436,5 +449,70 @@ export default class Lobby {
             this.error = 'Failed to leave room. Please refresh the page.';
             this.rerender();
         }
+    }
+
+    // Create ready/unready toggle button
+    createReadyButton() {
+        const currentPlayer = this.players.find(p => p.id === this.networkManager.playerId);
+        const isReady = currentPlayer ? currentPlayer.isReady : false;
+        
+        return DOM.createElement('button', {
+            class: isReady ? 'unready-btn' : 'ready-btn',
+            onclick: () => {
+                console.log('🎮 Ready/Unready button clicked!');
+                this.toggleReady();
+            }
+        }, [isReady ? '❌ Unready' : '✅ Ready']);
+    }
+
+    // Toggle ready/unready state
+    toggleReady() {
+        try {
+            if (!this.networkManager.isConnected || !this.networkManager.roomId) {
+                console.error('❌ Not connected to room');
+                this.error = 'Not connected to room';
+                this.rerender();
+                return;
+            }
+            
+            // Find current player's ready state
+            const currentPlayer = this.players.find(p => p.id === this.networkManager.playerId);
+            const isCurrentlyReady = currentPlayer ? currentPlayer.isReady : false;
+            const newReadyState = !isCurrentlyReady;
+            
+            console.log(`🔄 Toggling ready state: ${isCurrentlyReady} → ${newReadyState}`);
+            
+            // Send ready toggle to server
+            this.networkManager.playerReady(newReadyState);
+            console.log('✅ Ready toggle sent to server');
+            
+        } catch (error) {
+            console.error('❌ Failed to toggle ready:', error);
+            this.error = 'Failed to toggle ready. Please try again.';
+            this.rerender();
+        }
+    }
+
+    // Display ready status and requirements
+    renderReadyStatus(playerCount) {
+        const readyPlayers = this.players.filter(p => p.isReady).length;
+        const allReady = playerCount >= 2 && readyPlayers === playerCount;
+        
+        return DOM.createElement('div', { class: 'ready-status-section' }, [
+            DOM.createElement('div', { class: 'ready-info' }, [
+                `${readyPlayers}/${playerCount} players ready`
+            ]),
+            DOM.createElement('div', { class: 'ready-message' }, [
+                allReady 
+                    ? '🚀 All players ready! Game will start soon...'
+                    : playerCount < 2 
+                        ? '⏳ Waiting for more players to join...'
+                        : '⏳ Waiting for all players to be ready...'
+            ]),
+            // Show timer if running
+            this.countdownTimer > 0 ? DOM.createElement('div', { class: 'timer-display' }, [
+                `⏰ Timer: ${Math.ceil(this.countdownTimer / 1000)}s remaining`
+            ]) : null
+        ].filter(Boolean));
     }
 } 

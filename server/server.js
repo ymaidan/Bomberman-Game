@@ -29,6 +29,7 @@ const MESSAGE_TYPES = {
             PLAYER_READY: 'PLAYER_READY',
             GAME_START: 'GAME_START',
             GAME_START_TIMER: 'GAME_START_TIMER', // Added for timer notification
+            TIMER_EXPIRED: 'TIMER_EXPIRED', // Add this
             GAME_END: 'GAME_END',
 
             // gameplay
@@ -154,7 +155,7 @@ function startGameForRoom(roomId) {
 // Add timer management for rooms
 const roomTimers = new Map();
 
-// Add this function to start room timer
+// Fix the startRoomTimer function
 function startRoomTimer(roomId) {
     console.log('⏰ SERVER: Starting room timer for:', roomId);
     
@@ -163,18 +164,43 @@ function startRoomTimer(roomId) {
         clearTimeout(roomTimers.get(roomId));
     }
 
-    // Start 5-second timer (you can adjust this)
+    // Start timer - but DON'T auto-start game
     const timer = setTimeout(() => {
-        console.log('⏰ SERVER: Room timer expired, starting game for:', roomId);
-        startGameForRoom(roomId);
+        console.log('⏰ SERVER: Room timer expired for:', roomId);
+        
+        const room = rooms.get(roomId);
+        if (!room) {
+            console.log('❌ SERVER: Room not found when timer expired');
+            return;
+        }
+
+        const allPlayers = room.getAllPlayers();
+        const readyPlayers = allPlayers.filter(p => p.isReady);
+        
+        console.log(`📊 SERVER: Timer expired - ${readyPlayers.length}/${allPlayers.length} players ready`);
+
+        // Check if ALL players are ready when timer expires
+        if (allPlayers.length >= 2 && readyPlayers.length === allPlayers.length) {
+            console.log('🚀 SERVER: Timer expired + all players ready - starting game!');
+            startGameForRoom(roomId);
+        } else {
+            console.log('❌ SERVER: Timer expired but not all players ready - game will NOT start');
+            // Optionally kick players or just wait for them to be ready
+            io.to(roomId).emit(MESSAGE_TYPES.TIMER_EXPIRED, {
+                message: 'Time is up! All players must be ready to start the game.',
+                readyCount: readyPlayers.length,
+                totalCount: allPlayers.length
+            });
+        }
+        
         roomTimers.delete(roomId);
-    }, 5000); // 5 seconds for testing
+    }, 30000); // 30 seconds - longer timer
 
     roomTimers.set(roomId, timer);
 
     // Notify all players about timer start
     io.to(roomId).emit(MESSAGE_TYPES.GAME_START_TIMER, {
-        duration: 5000,
+        duration: 30000, // 30 seconds
         timestamp: Date.now()
     });
 }
@@ -331,35 +357,52 @@ io.on('connection', (socket) => {
     })
 
 
-    // player ready handling
-    socket.on(MESSAGE_TYPES.PLAYER_READY, () => {
+    // player ready handling with toggle support
+    socket.on(MESSAGE_TYPES.PLAYER_READY, (data) => {
+        console.log('✅ SERVER: Player ready toggle from:', socket.id, 'data:', data);
+        
         const roomId = playerRooms.get(socket.id)
-        if (!roomId) return
+        if (!roomId) return;
 
         const room = rooms.get(roomId)
-        if (!room) return
+        if (!room) return;
 
         const player = room.getPlayer(socket.id)
+        if (!player) return;
 
-        if(player) {
-            player.isReady = true // set player as ready
+        // Toggle ready state
+        const newReadyState = data && data.isReady !== undefined ? data.isReady : !player.isReady;
+        player.isReady = newReadyState;
+        
+        console.log('✅ SERVER: Player', player.nikname, 'is now', newReadyState ? 'READY' : 'NOT READY');
 
-            // and noti all players in the room 
-            socket.to(roomId).emit(MESSAGE_TYPES.PLAYER_READY, {
-                players: room.getAllPlayers(),
-                gameState: room.gameState,
-            })
+        const allPlayers = room.getAllPlayers();
+        const readyCount = allPlayers.filter(p => p.isReady).length;
+        
+        console.log(`📊 SERVER: ${readyCount}/${allPlayers.length} players ready`);
 
-            // check if the game can be started
-            if (room.canStartGame()) {
-                // if yup then start the game
-                room.startGame()
-                // notify all players in the room
-                io.to(roomId).emit(MESSAGE_TYPES.GAME_START, {
-                    players: room.getAllPlayers(),
-                    gameStartTime: room.gameStartTime,
-                })
+        // Notify all players about ready status update
+        io.to(roomId).emit(MESSAGE_TYPES.PLAYER_READY, {
+            players: allPlayers,
+            readyCount: readyCount,
+            totalCount: allPlayers.length
+        });
+
+        // ONLY start game if ALL players are ready AND we have enough players
+        if (allPlayers.length >= 2 && readyCount === allPlayers.length) {
+            console.log('🚀 SERVER: All players ready - starting game immediately!');
+            
+            // Clear the timer since all players are ready
+            if (roomTimers.has(roomId)) {
+                clearTimeout(roomTimers.get(roomId));
+                roomTimers.delete(roomId);
+                console.log('⏰ SERVER: Timer cancelled - all players ready');
             }
+            
+            // Start the game
+            startGameForRoom(roomId);
+        } else {
+            console.log(`⏳ SERVER: Waiting for more players to be ready (${readyCount}/${allPlayers.length})`);
         }
     })
 

@@ -12,7 +12,8 @@ export default class MessageProtocol {
             // game control
             PLAYER_READY: 'PLAYER_READY',
             GAME_START: 'GAME_START',
-            GAME_START_TIMER: 'GAME_START_TIMER', // Add this new message type
+            GAME_START_TIMER: 'GAME_START_TIMER',
+            TIMER_EXPIRED: 'TIMER_EXPIRED', // Add this
             GAME_END: 'GAME_END',
 
             // gameplay

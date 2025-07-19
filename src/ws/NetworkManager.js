@@ -61,15 +61,18 @@ export default class NetworkManager {
             this.emit('playerLeft', data);
         });
 
-        // Add room left handler
         this.socket.on(this.messageTypes.ROOM_LEFT, (data) => {
             this.roomId = null;
             this.emit('roomLeft', data);
         });
 
-        // Add server timer handler
         this.socket.on(this.messageTypes.GAME_START_TIMER, (data) => {
             this.emit('gameStartTimer', data);
+        });
+
+        // Add player ready handler
+        this.socket.on(this.messageTypes.PLAYER_READY, (data) => {
+            this.emit('playerReady', data);
         });
 
         this.socket.on(this.messageTypes.GAME_START, (data) => {
@@ -107,11 +110,14 @@ export default class NetworkManager {
         this.roomId = null;
     }
 
-    // Mark player as ready
-    playerReady() {
+    // Mark player as ready/unready with toggle support
+    playerReady(isReady = true) {
         if (!this.isConnected || !this.roomId) return;
         
-        this.socket.emit(this.messageTypes.PLAYER_READY);
+        console.log('📤 Sending PLAYER_READY with state:', isReady);
+        this.socket.emit(this.messageTypes.PLAYER_READY, {
+            isReady: isReady
+        });
     }
 
     // Generic event handler system

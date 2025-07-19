@@ -44,6 +44,8 @@ export default class Map {
         const state = this.gameState.getState();
         this.players = state.players || [];
         
+        console.log('🗺️ MAP: Rendering with players:', this.players);
+        
         return DOM.createElement('div', { class: 'game-screen' }, [
             DOM.createElement('div', { class: 'game-header' }, [
                 DOM.createElement('h1', {}, ['💣 BOMBERMAN DOM 💣']),
@@ -52,19 +54,25 @@ export default class Map {
                 ])
             ]),
             
-            // Render the game map
+            // Render the game map WITH players
             DOM.createElement('div', { class: 'game-map' }, 
                 this.mapGrid.map((row, y) => 
                     DOM.createElement('div', { class: 'map-row' }, 
-                        row.map((cell, x) => 
-                            DOM.createElement('div', { 
-                                class: `map-cell ${cell}`,
+                        row.map((cell, x) => {
+                            // Check if there's a player at this position
+                            const playerAtPosition = this.players.find(p => p.x === x && p.y === y);
+                            
+                            return DOM.createElement('div', { 
+                                class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
                                 'data-x': x,
                                 'data-y': y
                             }, [
-                                cell === 'wall' ? '🧱' : ''
-                            ])
-                        )
+                                // Show player if present, otherwise show cell content
+                                playerAtPosition ? 
+                                    DOM.createElement('div', { class: 'player-sprite' }, ['👤']) :
+                                    cell === 'wall' ? '🧱' : ''
+                            ]);
+                        })
                     )
                 )
             ),
@@ -74,7 +82,7 @@ export default class Map {
                 DOM.createElement('h3', {}, ['Players:']),
                 ...this.players.map(player => 
                     DOM.createElement('div', { class: 'player-info' }, [
-                        `👤 ${player.nikname || player.nickname} - Lives: 3`
+                        `👤 ${player.nikname || player.nickname} - Position: (${player.x},${player.y}) - Lives: 3`
                     ])
                 )
             ])

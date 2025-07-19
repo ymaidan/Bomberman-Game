@@ -637,3 +637,144 @@ TODO: Add retro game board styles here
     transform: translate(2px, 2px);
     box-shadow: inset 2px 2px 0 #0000cc;
 }
+
+/* Button container */
+.button-container {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+
+/* Ready Button */
+.ready-btn {
+    background: #00aa00;
+    color: white;
+    border: 3px solid #000;
+    border-style: outset;
+    padding: 12px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    text-transform: uppercase;
+    box-shadow: 
+        inset -2px -2px 0 #006600,
+        inset 2px 2px 0 #88ff88,
+        3px 3px 0 #000;
+}
+
+.ready-btn:hover {
+    background: #00cc00;
+}
+
+.ready-btn:active {
+    border-style: inset;
+}
+
+/* Unready Button */
+.unready-btn {
+    background: #aa6600;
+    color: white;
+    border: 3px solid #000;
+    border-style: outset;
+    padding: 12px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    text-transform: uppercase;
+    box-shadow: 
+        inset -2px -2px 0 #663300,
+        inset 2px 2px 0 #ffaa88,
+        3px 3px 0 #000;
+}
+
+.unready-btn:hover {
+    background: #cc7700;
+}
+
+.unready-btn:active {
+    border-style: inset;
+}
+
+/* Player Card Status */
+.player-card.ready {
+    background: #004400;
+    border-color: #00aa00;
+}
+
+.player-card.not-ready {
+    background: #666;
+    border-color: #999;
+}
+
+.ready-status {
+    font-size: 0.7em;
+    margin-top: 5px;
+    font-weight: bold;
+}
+
+.player-card.ready .ready-status {
+    color: #88ff88;
+}
+
+.player-card.not-ready .ready-status {
+    color: #ffaa00;
+}
+
+/* Ready Status Section */
+.ready-status-section {
+    background: #333;
+    border: 4px solid #000;
+    border-style: outset;
+    padding: 15px;
+    margin: 15px 0;
+    text-align: center;
+    box-shadow: 
+        inset -2px -2px 0 #111,
+        inset 2px 2px 0 #555,
+        4px 4px 0 #000;
+}
+
+.ready-info {
+    font-size: 1.2em;
+    color: #ffff00;
+    font-weight: bold;
+    margin-bottom: 8px;
+    font-family: 'Courier New', monospace;
+}
+
+.ready-message {
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    margin-bottom: 8px;
+}
+
+.timer-display {
+    color: #ff6666;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+}
+
+/* Player sprites on map */
+.map-cell.has-player {
+    position: relative;
+}
+
+.player-sprite {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
