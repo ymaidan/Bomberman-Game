@@ -1,3 +1,4 @@
+const { time } = require('console');
 const express = require('express');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
@@ -282,6 +283,40 @@ io.on('connection', (socket) => {
             }
         }
     })
+
+
+
+
+    // handle player movement
+    socket.on(MESSAGE_TYPES.PLAYER_MOVE, (data) => {
+        const roomId = playerRooms.get(socket.id)
+        if (!roomId) return
+
+        const room = rooms.get(roomId)
+        if (!room || room.gameState !== 'in_progress') return // Ignore if room is not found or game is not in progress
+
+        const player = room.getPlayer(socket.id)
+        if (!player) return
+
+        // basic validation from GPT (:
+        if(data.x !== undefined) player.x = Math.max(0, Math.min(12, data.x))
+        if(data.y !== undefined) player.y = Math.max(0, Math.min(10, data.y))
+
+        // emit player movement to all players in the room
+        io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
+            playerId: socket.id,
+            x: player.x,
+            y: player.y,
+            timestamp: Date.now(),
+        })
+
+    })
+
+
+
+
+
+
 
 
 
