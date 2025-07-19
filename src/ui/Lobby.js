@@ -8,20 +8,27 @@ export default class Lobby {
         this.gameState = gameState;
         this.timers = [];
         
-        // Use your framework's Store properly
+        // Use enhanced Store - Move isReadyCountdown to UI section
         this.lobbyStore = new Store({
-            currentView: 'nickname',
-            nickname: '',
-            players: [],
-            error: null,
-            isConnecting: false,
-            countdownTimer: 0,
-            isReadyCountdown: false,
-            countdownMessage: ''
+            // UI state (triggers renders) - MOVE READY COUNTDOWN HERE
+            ui: {
+                currentView: 'nickname',
+                nickname: '',
+                players: [],
+                error: null,
+                isConnecting: false,
+                isReadyCountdown: false,        // MOVED HERE
+                countdownMessage: ''            // MOVED HERE
+            },
+            // Timer state (separate from UI) - ONLY TIMER VALUE
+            timer: {
+                countdownTimer: 0
+            }
         });
         
-        // Subscribe to store changes (framework way)
-        this.lobbyStore.subscribe((state) => {
+        // Subscribe ONLY to UI changes (now includes ready countdown)
+        this.lobbyStore.subscribeToKeys(['ui'], (newState, oldState) => {
+            console.log('🔄 UI state changed, triggering render');
             if (this.onUpdate) {
                 this.onUpdate();
             }
@@ -33,24 +40,27 @@ export default class Lobby {
         this.connectToServer();
     }
 
-    // Use Store getters/setters (framework way)
-    get currentView() { return this.lobbyStore.getState().currentView; }
-    get nickname() { return this.lobbyStore.getState().nickname; }
-    get players() { return this.lobbyStore.getState().players; }
-    get error() { return this.lobbyStore.getState().error; }
-    get isConnecting() { return this.lobbyStore.getState().isConnecting; }
-    get countdownTimer() { return this.lobbyStore.getState().countdownTimer; }
-    get isReadyCountdown() { return this.lobbyStore.getState().isReadyCountdown; }
-    get countdownMessage() { return this.lobbyStore.getState().countdownMessage; }
+    // Update getters to use new structure
+    get currentView() { return this.lobbyStore.getState().ui.currentView; }
+    get nickname() { return this.lobbyStore.getState().ui.nickname; }
+    get players() { return this.lobbyStore.getState().ui.players; }
+    get error() { return this.lobbyStore.getState().ui.error; }
+    get isConnecting() { return this.lobbyStore.getState().ui.isConnecting; }
+    get isReadyCountdown() { return this.lobbyStore.getState().ui.isReadyCountdown; }     // MOVED
+    get countdownMessage() { return this.lobbyStore.getState().ui.countdownMessage; }    // MOVED
 
+    // Timer value only
+    get countdownTimer() { return this.lobbyStore.getState().timer.countdownTimer; }
+
+    // Setters for UI state (triggers renders)
     set nickname(value) { 
-        this.lobbyStore.setState({ nickname: value }); 
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, nickname: value } }); 
     }
     set error(value) { 
-        this.lobbyStore.setState({ error: value }); 
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, error: value } }); 
     }
     set isConnecting(value) { 
-        this.lobbyStore.setState({ isConnecting: value }); 
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isConnecting: value } }); 
     }
 
     // Check if UI structure changed (not just timer)
@@ -81,20 +91,19 @@ export default class Lobby {
     async connectToServer() {
         try {
             console.log('🔗 Attempting to connect to server...');
-            this.lobbyStore.setState({ isConnecting: true, error: null });
+            this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isConnecting: true, error: null } });
             
             await this.networkManager.connect();
             console.log('✅ Connected to server successfully');
             
-            this.lobbyStore.setState({ isConnecting: false });
+            this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isConnecting: false } });
             
         } catch (error) {
             console.error('❌ Failed to connect to server:', error);
             // Use framework error handling
             const frameworkError = new StateError('Failed to connect to server. Please refresh the page.');
             this.lobbyStore.setState({ 
-                error: frameworkError.message, 
-                isConnecting: false 
+                ui: { ...this.lobbyStore.getState().ui, error: frameworkError.message, isConnecting: false } 
             });
         }
     }
@@ -106,27 +115,33 @@ export default class Lobby {
         this.networkManager.on('roomJoined', (data) => {
             console.log('✅ Joined room successfully:', data);
             this.lobbyStore.setState({
-                players: data.players,
-                currentView: 'waiting'
+                ui: {
+                    ...this.lobbyStore.getState().ui,
+                    players: data.players,
+                    currentView: 'waiting'
+                }
             });
         });
 
         this.networkManager.on('playerJoined', (data) => {
             console.log('👤 Player joined:', data);
-            this.lobbyStore.setState({ players: data.players });
+            this.lobbyStore.setState({
+                ui: {
+                    ...this.lobbyStore.getState().ui,
+                    players: data.players
+                }
+            });
         });
 
         this.networkManager.on('playerLeft', (data) => {
             console.log('👋 Player left:', data);
-            this.lobbyStore.setState({ players: data.players });
+            this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, players: data.players } });
         });
 
         this.networkManager.on('roomLeft', (data) => {
             console.log('🚪 You left the room:', data);
             this.lobbyStore.setState({
-                currentView: 'nickname',
-                players: [],
-                nickname: ''
+                ui: { ...this.lobbyStore.getState().ui, currentView: 'nickname', players: [], nickname: '' }
             });
         });
 
@@ -144,7 +159,7 @@ export default class Lobby {
         // Handle player ready updates
         this.networkManager.on('playerReady', (data) => {
             console.log('✅ Player ready update:', data);
-            this.lobbyStore.setState({ players: data.players });
+            this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, players: data.players } });
         });
 
         this.networkManager.on('gameStart', (data) => {
@@ -164,7 +179,7 @@ export default class Lobby {
         this.networkManager.on('error', (data) => {
             console.error('❌ Network error:', data);
             this.lobbyStore.setState({
-                error: data.message || 'An error occurred. Please try again.'
+                ui: { ...this.lobbyStore.getState().ui, error: data.message || 'An error occurred. Please try again.' }
             });
         });
         
@@ -178,18 +193,14 @@ export default class Lobby {
             
             // Reset to nickname screen using Store
             this.lobbyStore.setState({
-                currentView: 'nickname',
-                players: [],
-                countdownTimer: 0,
-                isReadyCountdown: false,
-                error: data.message || 'Time expired! Please try again.'
+                ui: { ...this.lobbyStore.getState().ui, currentView: 'nickname', players: [], countdownTimer: 0, isReadyCountdown: false, error: data.message || 'Time expired! Please try again.' }
             });
         });
 
         console.log('✅ Network handlers set up complete');
     }
 
-    // Timer using framework Store (no direct DOM manipulation)
+    // Timer using silent Store updates + UI updates for countdown state
     startServerTimer(duration, serverTimestamp) {
         console.log('⏰ Starting synchronized timer:', duration, 'ms');
         
@@ -197,85 +208,154 @@ export default class Lobby {
         const elapsed = now - serverTimestamp;
         const remaining = Math.max(0, duration - elapsed);
         
-        // Use framework Store
+        // Set UI state (triggers render) and timer value separately
         this.lobbyStore.setState({
-            countdownTimer: remaining,
-            isReadyCountdown: false,
-            countdownMessage: ''
+            ui: {
+                ...this.lobbyStore.getState().ui,
+                isReadyCountdown: false,
+                countdownMessage: ''
+            },
+            timer: {
+                countdownTimer: remaining
+            }
         });
         
         // Clear existing timers
         this.timers.forEach(timer => clearInterval(timer));
         this.timers = [];
         
-        // Framework-based timer updates
-        let lastSecond = Math.ceil(remaining / 1000);
+        // Silent timer updates with display updates
         let currentTimer = remaining;
+        let lastDisplaySecond = Math.ceil(remaining / 1000);
         
         const interval = setInterval(() => {
             currentTimer -= 100;
             const currentSecond = Math.ceil(currentTimer / 1000);
             
-            // Only update Store when seconds change (efficient)
-            if (currentSecond !== lastSecond) {
-                this.lobbyStore.setState({ countdownTimer: currentTimer });
-                lastSecond = currentSecond;
+            // Use setSilent to update ONLY timer value
+            this.lobbyStore.setSilent({
+                timer: {
+                    countdownTimer: currentTimer
+                }
+            });
+            
+            // Update display when seconds change
+            if (currentSecond !== lastDisplaySecond) {
+                this.updateTimerDisplay();
+                lastDisplaySecond = currentSecond;
             }
             
             if (currentTimer <= 0) {
                 clearInterval(interval);
                 console.log('⏰ Client timer finished');
-                this.lobbyStore.setState({ countdownTimer: 0 });
+                this.updateTimerDisplay();
             }
         }, 100);
         
         this.timers.push(interval);
     }
 
-    // Ready countdown using framework Store
+    // Ready countdown - TRIGGERS RENDER for UI state
     startReadyCountdown(duration, serverTimestamp, message) {
         console.log('🚀 Starting ready countdown:', duration, 'ms');
+        console.log('🔧 DEBUG: Setting isReadyCountdown = true');
         
         const now = Date.now();
         const elapsed = now - serverTimestamp;
         const remaining = Math.max(0, duration - elapsed);
         
-        // Use framework Store
+        // Set UI state (TRIGGERS RENDER) and timer value
         this.lobbyStore.setState({
-            countdownTimer: remaining,
-            isReadyCountdown: true,
-            countdownMessage: message || 'Game starting soon...'
+            ui: {
+                ...this.lobbyStore.getState().ui,
+                isReadyCountdown: true,                                    // TRIGGERS RENDER
+                countdownMessage: message || 'All players ready! Game starting soon...'
+            },
+            timer: {
+                countdownTimer: remaining
+            }
         });
+        
+        console.log('🔧 DEBUG: Timer state set:', this.lobbyStore.getState());
         
         // Clear existing timers
         this.timers.forEach(timer => clearInterval(timer));
         this.timers = [];
         
-        // Framework-based countdown
-        let lastSecond = Math.ceil(remaining / 1000);
+        // Silent countdown updates with display updates
         let currentTimer = remaining;
+        let lastDisplaySecond = Math.ceil(remaining / 1000);
         
         const interval = setInterval(() => {
             currentTimer -= 100;
             const currentSecond = Math.ceil(currentTimer / 1000);
             
-            // Only update Store when seconds change
-            if (currentSecond !== lastSecond) {
-                this.lobbyStore.setState({ countdownTimer: currentTimer });
-                lastSecond = currentSecond;
+            // Silent update for timer value only
+            this.lobbyStore.setSilent({
+                timer: {
+                    countdownTimer: currentTimer
+                }
+            });
+            
+            // Update display when seconds change
+            if (currentSecond !== lastDisplaySecond) {
+                this.updateTimerDisplay();
+                lastDisplaySecond = currentSecond;
+                
+                // Add exciting effects for final seconds
+                if (currentSecond <= 3 && currentSecond > 0) {
+                    console.log(`🚀 READY COUNTDOWN: ${currentSecond}!`);
+                }
             }
             
             if (currentTimer <= 0) {
                 clearInterval(interval);
                 console.log('🚀 Ready countdown finished - game should start!');
-                this.lobbyStore.setState({ 
-                    isReadyCountdown: false,
-                    countdownTimer: 0 
+                console.log('🔧 DEBUG: Setting isReadyCountdown = false');
+                
+                // Final state update (TRIGGERS RENDER)
+                this.lobbyStore.setState({
+                    ui: {
+                        ...this.lobbyStore.getState().ui,
+                        isReadyCountdown: false
+                    },
+                    timer: {
+                        countdownTimer: 0
+                    }
                 });
             }
         }, 100);
         
         this.timers.push(interval);
+    }
+
+    // Enhanced timer display with ready countdown styling
+    updateTimerDisplay() {
+        // Update regular timer display
+        const regularTimerElement = document.querySelector('.timer-display');
+        if (regularTimerElement && !this.isReadyCountdown && this.countdownTimer > 0) {
+            const seconds = Math.ceil(this.countdownTimer / 1000);
+            regularTimerElement.textContent = `⏰ Timer: ${seconds}s remaining`;
+        }
+        
+        // Update ready countdown timer display with excitement
+        const readyTimerElement = document.querySelector('.ready-countdown-timer');
+        if (readyTimerElement && this.isReadyCountdown) {
+            const seconds = Math.ceil(this.countdownTimer / 1000);
+            
+            // Add excitement for final countdown
+            if (seconds <= 3) {
+                readyTimerElement.textContent = `🔥 ${seconds}! 🔥`;
+                readyTimerElement.style.fontSize = '28px';
+                readyTimerElement.style.color = '#ff4444';
+                readyTimerElement.style.fontWeight = 'bold';
+            } else {
+                readyTimerElement.textContent = `🚀 Starting in ${seconds}s`;
+                readyTimerElement.style.fontSize = '24px';
+                readyTimerElement.style.color = '#ffff00';
+                readyTimerElement.style.fontWeight = 'bold';
+            }
+        }
     }
 
     // Task 13: Create nickname entry screen
@@ -352,7 +432,7 @@ export default class Lobby {
     // Task 13: Implement waiting room with player counter
     renderWaitingRoom() {
         const state = this.lobbyStore.getState();
-        const playerCount = state.players.length;
+        const playerCount = state.ui.players.length;
         
         return DOM.createElement('div', { class: 'lobby-screen', key: 'waiting-room' }, [
             DOM.createElement('div', { class: 'waiting-header', key: 'header' }, [
@@ -366,18 +446,28 @@ export default class Lobby {
                         class: 'leave-room-btn',
                         key: 'leave-btn',
                         onclick: () => this.leaveRoom()
-                    }, ['🚪 Leave Room'])
+                    }, ['🚪 Leave Room']),
+                    
+                    // TEST BUTTON - Remove this after testing
+                    DOM.createElement('button', {
+                        class: 'auto-name-btn',
+                        key: 'test-countdown',
+                        onclick: () => {
+                            console.log('🧪 TEST: Manual ready countdown');
+                            this.startReadyCountdown(5000, Date.now(), 'Test countdown!');
+                        }
+                    }, ['🧪 Test Countdown'])
                 ])
             ]),
             
-            // Players section with keys for efficient updates
+            // Players section
             DOM.createElement('div', { class: 'players-section', key: 'players' }, [
                 DOM.createElement('h3', { key: 'players-title' }, ['Connected Players:']),
                 DOM.createElement('div', { class: 'players-grid', key: 'players-grid' }, 
-                    state.players.map((player, index) => 
+                    state.ui.players.map((player, index) => 
                         DOM.createElement('div', { 
                             class: `player-card ${player.isReady ? 'ready' : 'not-ready'}`,
-                            key: `player-${player.id || index}` // Important: use unique keys
+                            key: `player-${player.id || index}`
                         }, [
                             DOM.createElement('div', { class: 'player-avatar' }, ['👤']),
                             DOM.createElement('div', { class: 'player-name' }, [player.nikname || player.nickname]),
@@ -389,7 +479,7 @@ export default class Lobby {
                 )
             ]),
 
-            // Ready status with key
+            // Ready status with countdown UI
             this.renderReadyStatus(playerCount)
         ]);
     }
@@ -440,6 +530,10 @@ export default class Lobby {
     }
 
     render() {
+        console.log('🎨 RENDER: currentView =', this.currentView);
+        console.log('🎨 RENDER: isReadyCountdown =', this.isReadyCountdown);
+        console.log('🎨 RENDER: countdownTimer =', this.countdownTimer);
+        
         if (this.currentView === 'nickname') {
             return this.renderNicknameScreen();
         } else {
@@ -515,14 +609,18 @@ export default class Lobby {
         
         // Reset store to clean state
         this.lobbyStore.setState({
-            currentView: 'nickname',
-            nickname: '',
-            players: [],
-            error: null,
-            isConnecting: false,
-            countdownTimer: 0,
-            isReadyCountdown: false,
-            countdownMessage: ''
+            ui: {
+                currentView: 'nickname',
+                nickname: '',
+                players: [],
+                error: null,
+                isConnecting: false,
+                isReadyCountdown: false,    // MOVED HERE
+                countdownMessage: ''        // MOVED HERE
+            },
+            timer: {
+                countdownTimer: 0
+            }
         });
     }
 
@@ -607,7 +705,7 @@ export default class Lobby {
                 `${readyPlayers}/${playerCount} players ready`
             ]),
             
-            // Show ready countdown if active
+            // Show ready countdown if active - THIS IS THE KEY PART
             this.isReadyCountdown ? DOM.createElement('div', { class: 'ready-countdown-section' }, [
                 DOM.createElement('div', { class: 'ready-countdown-message' }, [
                     this.countdownMessage || 'All players ready! Game starting soon...'
@@ -623,7 +721,7 @@ export default class Lobby {
                         : '⏳ Waiting for all players to be ready...'
             ]),
             
-            // Show regular timer if running
+            // Show regular timer if running and NOT in ready countdown
             this.countdownTimer > 0 && !this.isReadyCountdown ? DOM.createElement('div', { class: 'timer-display' }, [
                 `⏰ Timer: ${Math.ceil(this.countdownTimer / 1000)}s remaining`
             ]) : null

@@ -233,7 +233,7 @@ function startReadyCountdown(roomId) {
     // Notify all players that ready countdown started
     io.to(roomId).emit(MESSAGE_TYPES.GAME_START_TIMER, {
         type: 'READY_COUNTDOWN',
-        duration: 5000, // 5 seconds
+        duration: 5000, // 5 seconds - you can change this
         timestamp: Date.now(),
         message: 'All players ready! Game starting soon...'
     });
@@ -242,8 +242,7 @@ function startReadyCountdown(roomId) {
     const readyTimer = setTimeout(() => {
         console.log('🚀 SERVER: Ready countdown finished - starting game!');
         startGameForRoom(roomId);
-        roomTimers.delete(roomId + '_ready');
-    }, 5000); // 5 seconds
+    }, 5000); // 5 seconds - you can change this
 
     roomTimers.set(roomId + '_ready', readyTimer);
 }
@@ -442,7 +441,7 @@ io.on('connection', (socket) => {
                 console.log('⏰ SERVER: Main timer cancelled - all players ready');
             }
             
-            // Start 5-second ready countdown
+            // Start ready countdown
             startReadyCountdown(roomId);
         } else {
             console.log(`⏳ SERVER: Waiting for more players to be ready (${readyCount}/${allPlayers.length})`);

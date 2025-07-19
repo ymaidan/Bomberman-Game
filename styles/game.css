@@ -787,6 +787,14 @@ TODO: Add retro game board styles here
     margin: 10px 0;
     color: white;
     font-weight: bold;
+    animation: pulse 1s infinite;
+}
+
+.ready-countdown-timer {
+    font-size: 24px;
+    color: #ffff00;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    transition: all 0.3s ease;
 }
 
 .ready-countdown-message {
@@ -794,8 +802,20 @@ TODO: Add retro game board styles here
     margin-bottom: 10px;
 }
 
-.ready-countdown-timer {
-    font-size: 24px;
-    color: #ffff00;
-    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+}
+
+/* Final countdown excitement */
+.ready-countdown-timer.final {
+    animation: shake 0.5s infinite;
+    color: #ff4444 !important;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
 }
