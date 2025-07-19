@@ -1,5 +1,6 @@
 // src/ui/Lobby.js
 import { DOM } from '../../framework/index.js';
+import NetworkManager from '../ws/NetworkManager.js';
 
 export default class Lobby {
     constructor(gameState) {
@@ -9,43 +10,129 @@ export default class Lobby {
         this.waitTimer = 0;
         this.countdownTimer = 0;
         this.timers = [];
-        this.setupEventListeners();
+        this.lastButtonState = false;
+        this.players = [];
+        this.error = null;
+        this.isConnecting = false;
+        
+        // Initialize network manager
+        this.networkManager = new NetworkManager();
+        this.setupNetworkHandlers();
+        this.connectToServer();
     }
 
-    setupEventListeners() {
-        document.addEventListener('input', (e) => {
-            if (e.target.placeholder === 'Enter your nickname') {
-                this.nickname = e.target.value;
-                // REMOVED: this.rerender(); - This was causing the issue
-                
-                // Instead, just update the button state
-                this.updateJoinButton();
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (e.target.textContent === '🎮 Join Game' && this.nickname) {
-                this.joinGame();
-            }
-        });
+    // Auto-generate a random nickname
+    generateRandomNickname() {
+        const adjectives = ['Cool', 'Fast', 'Smart', 'Epic', 'Super', 'Mega', 'Pro', 'Elite', 'Fire', 'Ice'];
+        const nouns = ['Bomber', 'Player', 'Hero', 'Ninja', 'Master', 'Champion', 'Warrior', 'Legend', 'Star', 'Force'];
+        const numbers = Math.floor(Math.random() * 999) + 1;
+        
+        const adjective = adjectives[Math.floor(Math.random() * adjectives.length)];
+        const noun = nouns[Math.floor(Math.random() * nouns.length)];
+        
+        return `${adjective}${noun}${numbers}`;
     }
 
-    // Update only the join button without full rerender
-    updateJoinButton() {
-        const button = document.querySelector('.join-btn');
-        if (button) {
-            if (this.nickname.trim()) {
-                button.className = 'join-btn active';
-                button.disabled = false;
-            } else {
-                button.className = 'join-btn disabled';
-                button.disabled = true;
-            }
+    // Connect to server
+    async connectToServer() {
+        try {
+            console.log('🔗 Attempting to connect to server...');
+            this.isConnecting = true;
+            this.rerender();
+            
+            await this.networkManager.connect();
+            console.log('✅ Connected to server successfully');
+            console.log('🔧 NetworkManager state:', {
+                isConnected: this.networkManager.isConnected,
+                playerId: this.networkManager.playerId,
+                socket: !!this.networkManager.socket
+            });
+            
+            this.isConnecting = false;
+            this.rerender();
+            
+        } catch (error) {
+            console.error('❌ Failed to connect to server:', error);
+            this.error = 'Failed to connect to server. Please refresh the page.';
+            this.isConnecting = false;
+            this.rerender();
         }
+    }
+
+    // Setup network event handlers
+    setupNetworkHandlers() {
+        console.log('🔧 Setting up network handlers');
+        
+        this.networkManager.on('roomJoined', (data) => {
+            console.log('✅ Joined room successfully:', data);
+            this.players = data.players;
+            this.currentView = 'waiting';
+            this.startTimerLogic();
+            this.rerender();
+        });
+
+        this.networkManager.on('playerJoined', (data) => {
+            console.log('👤 Player joined:', data);
+            this.players = data.players;
+            this.rerender();
+        });
+
+        this.networkManager.on('playerLeft', (data) => {
+            console.log('👋 Player left:', data);
+            this.players = data.players;
+            this.rerender();
+        });
+
+        this.networkManager.on('gameStart', (data) => {
+            console.log('🚀 Game starting!', data);
+            this.gameState.setGamePhase('playing');
+        });
+
+        this.networkManager.on('error', (data) => {
+            console.error('❌ Network error:', data);
+            this.error = data.message || 'An error occurred. Please try again.';
+            this.rerender();
+        });
+        
+        console.log('✅ Network handlers set up complete');
     }
 
     // Task 13: Create nickname entry screen
     renderNicknameScreen() {
+        if (this.isConnecting) {
+            return DOM.createElement('div', { class: 'lobby-screen connecting' }, [
+                DOM.createElement('div', { class: 'connecting-message' }, [
+                    DOM.createElement('h2', {}, ['🔗 Connecting to server...']),
+                    DOM.createElement('div', { class: 'loading-spinner' }, ['⏳'])
+                ])
+            ]);
+        }
+
+        if (this.error) {
+            return DOM.createElement('div', { class: 'lobby-screen error' }, [
+                DOM.createElement('div', { class: 'error-message' }, [
+                    DOM.createElement('h2', {}, ['❌ Connection Error']),
+                    DOM.createElement('p', {}, [this.error]),
+                    DOM.createElement('button', {
+                        onclick: () => {
+                            this.error = null;
+                            this.connectToServer();
+                        }
+                    }, ['🔄 Retry'])
+                ])
+            ]);
+        }
+
+        const joinButton = DOM.createElement('button', {
+            class: 'join-btn active',
+            onclick: () => {
+                console.log('🎮 JOIN BUTTON CLICKED!');
+                this.joinGame();
+            }
+        }, ['🎮 Join Game']);
+
+        console.log('🔧 Join button created:', joinButton);
+
         return DOM.createElement('div', { class: 'lobby-screen' }, [
             DOM.createElement('div', { class: 'game-logo' }, [
                 DOM.createElement('h1', {}, ['💣 BOMBERMAN DOM 💣'])
@@ -55,26 +142,35 @@ export default class Lobby {
                 DOM.createElement('input', {
                     type: 'text',
                     class: 'nickname-input',
-                    placeholder: 'Enter your nickname',
+                    placeholder: 'Enter your nickname (leave empty for auto-generate)',
                     maxlength: '12',
+                    value: this.nickname,
                     oninput: (e) => {
                         this.nickname = e.target.value;
-                        this.updateJoinButton();
+                        
+                        // Only rerender if button state actually changes
+                        const currentButtonState = true; // Button is always enabled now
+                        if (currentButtonState !== this.lastButtonState) {
+                            this.lastButtonState = currentButtonState;
+                            this.rerender();
+                        }
                     }
                 }),
+                joinButton, // Use the created button
                 DOM.createElement('button', {
-                    class: this.nickname ? 'join-btn active' : 'join-btn disabled',
-                    disabled: !this.nickname,
-                    onclick: () => this.joinGame()
-                }, ['🎮 Join Game'])
+                    class: 'auto-name-btn',
+                    onclick: () => {
+                        this.nickname = this.generateRandomNickname();
+                        this.rerender();
+                    }
+                }, ['🎲 Generate Random Name'])
             ])
         ]);
     }
 
     // Task 13: Implement waiting room with player counter
     renderWaitingRoom() {
-        const players = this.gameState.getState().players;
-        const playerCount = players.length;
+        const playerCount = this.players.length;
         
         return DOM.createElement('div', { class: 'lobby-screen' }, [
             DOM.createElement('div', { class: 'waiting-header' }, [
@@ -89,10 +185,10 @@ export default class Lobby {
             DOM.createElement('div', { class: 'players-section' }, [
                 DOM.createElement('h3', {}, ['Connected Players:']),
                 DOM.createElement('div', { class: 'players-grid' }, 
-                    players.map(player => 
+                    this.players.map(player => 
                         DOM.createElement('div', { class: 'player-card' }, [
                             DOM.createElement('div', { class: 'player-avatar' }, ['👤']),
-                            DOM.createElement('div', { class: 'player-name' }, [player.nickname])
+                            DOM.createElement('div', { class: 'player-name' }, [player.nikname || player.nickname])
                         ])
                     )
                 )
@@ -158,18 +254,34 @@ export default class Lobby {
 
     // Task 13: Handle joining game (README requirement)
     joinGame() {
-        // Get the actual value from the input field
-        const input = document.querySelector('.nickname-input');
-        if (input && input.value.trim()) {
-            this.nickname = input.value.trim();
+        try {
+            console.log('🎮 Join Game clicked!');
             
-            this.gameState.addPlayer({
-                id: Date.now(),
-                nickname: this.nickname
-            });
+            // Use auto-generated name if no nickname provided
+            let finalNickname = this.nickname.trim();
+            if (!finalNickname) {
+                finalNickname = this.generateRandomNickname();
+                this.nickname = finalNickname;
+            }
             
-            this.currentView = 'waiting';
-            this.startTimerLogic();
+            console.log('🎮 Attempting to join with nickname:', finalNickname);
+            console.log('🎮 NetworkManager connected:', this.networkManager.isConnected);
+            
+            // Check if connected
+            if (!this.networkManager.isConnected) {
+                console.error('❌ Not connected to server!');
+                this.error = 'Not connected to server. Please refresh the page.';
+                this.rerender();
+                return;
+            }
+            
+            // Send join room request to server
+            console.log('🎮 Sending JOIN_ROOM message...');
+            this.networkManager.joinRoom(finalNickname);
+            
+        } catch (error) {
+            console.error('❌ Failed to join game:', error);
+            this.error = 'Failed to join game. Please try again.';
             this.rerender();
         }
     }
@@ -177,7 +289,7 @@ export default class Lobby {
     // Task 13: Timer logic (README requirements)
     startTimerLogic() {
         setTimeout(() => {
-            const playerCount = this.gameState.getState().players.length;
+            const playerCount = this.players.length;
             
             // README: "If there are 4 players before 20 seconds, 10 seconds timer starts"
             if (playerCount === 4) {
@@ -206,7 +318,7 @@ export default class Lobby {
             }
             
             // Check if 4 players joined during wait
-            if (this.gameState.getState().players.length === 4) {
+            if (this.players.length === 4) {
                 clearInterval(interval);
                 this.waitTimer = 0;
                 this.startCountdown();
@@ -236,14 +348,19 @@ export default class Lobby {
 
     // Task 13: Start the actual game
     startGame() {
-        this.gameState.setGamePhase('playing');
-        console.log('Game Starting!');
+        this.networkManager.playerReady();
+        console.log('Player ready for game start!');
     }
 
     rerender() {
-        // Notify that re-render is needed
         if (this.onUpdate) {
             this.onUpdate();
         }
+    }
+
+    // Cleanup when component is destroyed
+    destroy() {
+        this.timers.forEach(timer => clearInterval(timer));
+        this.networkManager.disconnect();
     }
 } 
