@@ -1,6 +1,6 @@
 // Map.js
 // Map & grid generation
-import { DOM } from '../../framework/index.js';
+import { DOM } from '../../art-resources/framework/index.js';
 
 export default class Map {
     constructor(gameState) {

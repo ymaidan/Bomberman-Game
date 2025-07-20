@@ -1,7 +1,7 @@
 // Game.js
 // Main Game controller class
 
-import Store from '../../framework/core/state.js';
+import Store from '../../art-resources/framework/core/state.js';
 import Player from './Player.js';
 import Map from './Map.js';
 import Bomb from './Bomb.js';
