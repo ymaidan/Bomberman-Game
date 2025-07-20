@@ -446,17 +446,7 @@ export default class Lobby {
                         class: 'leave-room-btn',
                         key: 'leave-btn',
                         onclick: () => this.leaveRoom()
-                    }, ['🚪 Leave Room']),
-                    
-                    // TEST BUTTON - Remove this after testing
-                    DOM.createElement('button', {
-                        class: 'auto-name-btn',
-                        key: 'test-countdown',
-                        onclick: () => {
-                            console.log('🧪 TEST: Manual ready countdown');
-                            this.startReadyCountdown(5000, Date.now(), 'Test countdown!');
-                        }
-                    }, ['🧪 Test Countdown'])
+                    }, ['🚪 Leave Room'])
                 ])
             ]),
             
