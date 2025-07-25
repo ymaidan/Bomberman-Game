@@ -62,10 +62,10 @@ class GameRoom {
 
         // player positions
         this.cornerPositions = [
-            {x: 1, y: 1}, // Top-left corner --> player 1
-            {x: 13 , y: 1}, // Top-right corner --> player 2
-            {x: 1, y: 11}, // Bottom-left corner  --> player 3
-            {x: 11, y: 13}, // bottom-right corner --> player 4
+            {x: 1, y: 1, facing: "down", corner: "top-left"}, // Top-left corner --> player 1
+            {x: 13 , y: 1, facing: "down", corner: "top-right"}, // Top-right corner --> player 2
+            {x: 1, y: 11, facing: "up", corner: "bottom-left"}, // Bottom-left corner  --> player 3
+            {x: 13, y: 11, facing: "up", corner: "bottom-right"}, // bottom-right corner --> player 4
         ]
     }
 
@@ -75,10 +75,16 @@ class GameRoom {
             return false; // Room is full
         }
         const playerIndex = this.players.size; // Get the index for the new player
-        const position = this.cornerPositions[playerIndex] || { x: 1, y: 1 }; // Default position if index exceeds
+        const position = this.cornerPositions[playerIndex]
+        const character = this.characterAssignments[playerIndex] || { name: "default", sprite: "default" }; // Default character if index exceeds
         this.players.set(playerId, {
             id: playerId,
             nickname: PlayerData.nickname || `Player${this.players.size + 1}`,
+            facing: position.facing || 'down', // Default facing direction
+            playerNumber: playerIndex + 1, // Player number starts from 1
+            character: character,
+            sprite: character.sprite,
+            corner: position.corner,
             x: position.x,
             y: position.y,
             lives: 3,
@@ -90,6 +96,36 @@ class GameRoom {
         });
         return true; // Player added successfully
     }
+
+
+    // update player facing dir 
+    updatePlayerFacing(playerId, newX, newY) {
+        const player = this.players.get(playerId)
+        if (!player) return false // Player not found
+
+        // gimme old position
+        const oldX = player.x
+        const oldY = player.y
+
+        if (newX > oldX) {
+            player.facing = 'right'
+        } else if (newX < oldX) {
+            player.facing = 'left'
+        } else if (newY > oldY) {
+            player.facing = 'down'
+        } else if (newY < oldY) {
+            player.facing = 'up'
+        }
+
+        // Update player position
+        player.x = newX
+        player.y = newY
+
+       
+    }
+
+
+
 
     //remove player from the room
     removePlayer(playerId) {
@@ -557,29 +593,33 @@ io.on('connection', (socket) => {
 
 
 
-    // handle player movement
+    // handle player movement with facing direction
     socket.on(MESSAGE_TYPES.PLAYER_MOVE, (data) => {
         const roomId = playerRooms.get(socket.id)
         if (!roomId) return
 
         const room = rooms.get(roomId)
-        if (!room || room.gameState !== 'in_progress') return // Ignore if room is not found or game is not in progress
+        if (!room || room.gameState !== 'playing') return
 
         const player = room.getPlayer(socket.id)
         if (!player) return
 
-        // basic validation from GPT (:
-        if(data.x !== undefined) player.x = Math.max(0, Math.min(12, data.x))
-        if(data.y !== undefined) player.y = Math.max(0, Math.min(10, data.y))
+        // Validate and update position with facing direction
+        const newX = data.x !== undefined ? Math.max(0, Math.min(12, data.x)) : player.x;
+        const newY = data.y !== undefined ? Math.max(0, Math.min(10, data.y)) : player.y;
+        
+        // Update player position and facing direction
+        room.updatePlayerFacing(socket.id, newX, newY);
 
-        // emit player movement to all players in the room
+        // emit player movement to all players in the room with facing direction
         io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
             playerId: socket.id,
             x: player.x,
             y: player.y,
+            facing: player.facing,
+            character: player.character,
             timestamp: Date.now(),
         })
-
     })
 
 

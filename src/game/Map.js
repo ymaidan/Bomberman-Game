@@ -39,12 +39,47 @@ export default class Map {
         return grid;
     }
 
+
+
+    // character sprite element
+    createCharacterSprite(player) {
+        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`
+
+        return DOM.createElement('div', {
+            class: `player-sprite player-${player.playerNumber}`,
+            'data-player-id': player.id,
+            'data-character': player.character,
+            'data-facing': player.facing,
+        }, [
+            DOM.createElement('img', {
+                src: spritePath,
+                alt: `${player.character.name} facing ${player.facing}`, 
+                class: 'character-image',
+                style: 'width: 100%; height: 100%; object-fit: contain;'
+            }, []),
+
+            DOM.createElement('div', {
+                class: 'player-name-overlay',
+                style: 'position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(0,0,0,0.7); color: white; padding: 2px 4px; border-radius: 3px; white-space: nowrap;'
+            }, [player.nickname])
+        ])
+
+    }
+
+
+
+
     // Render the map
     render() {
         const state = this.gameState.getState();
         this.players = state.players || [];
         
-        console.log('🗺️ MAP: Rendering with players:', this.players);
+       console.log('🗺️ MAP: Rendering with players:', this.players.map(p => ({ 
+            name: p.nickname, 
+            character: p.character, 
+            position: `(${p.x},${p.y})`, 
+            facing: p.facing 
+        })))
         
         return DOM.createElement('div', { class: 'game-screen' }, [
             DOM.createElement('div', { class: 'game-header' }, [
@@ -59,30 +94,40 @@ export default class Map {
                 this.mapGrid.map((row, y) => 
                     DOM.createElement('div', { class: 'map-row' }, 
                         row.map((cell, x) => {
-                            // Check if there's a player at this position
                             const playerAtPosition = this.players.find(p => p.x === x && p.y === y);
                             
                             return DOM.createElement('div', { 
                                 class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
                                 'data-x': x,
-                                'data-y': y
+                                'data-y': y,
+                                style: 'position: relative;' // For absolute positioning of player names
                             }, [
-                                // Show player if present, otherwise show cell content
+                                // Show character sprite if player present, otherwise show cell content
                                 playerAtPosition ? 
-                                    DOM.createElement('div', { class: 'player-sprite' }, ['👤']) :
-                                    cell === 'wall' ? '🧱' : ''
-                            ]);
+                                    this.createCharacterSprite(playerAtPosition) :
+                                    cell === 'wall' ? 
+                                        DOM.createElement('div', { class: 'wall-sprite' }, ['🧱']) : 
+                                        null
+                            ])
                         })
                     )
                 )
             ),
             
             // Player list
-            DOM.createElement('div', { class: 'players-list' }, [
+             DOM.createElement('div', { class: 'players-list' }, [
                 DOM.createElement('h3', {}, ['Players:']),
                 ...this.players.map(player => 
-                    DOM.createElement('div', { class: 'player-info' }, [
-                        `👤 ${player.nikname || player.nickname} - Position: (${player.x},${player.y}) - Lives: 3`
+                    DOM.createElement('div', { 
+                        class: `player-info player-${player.playerNumber}`,
+                        style: `border-left: 4px solid var(--player-${player.playerNumber}-color, #ccc); padding-left: 8px; margin: 4px 0;`
+                    }, [
+                        DOM.createElement('div', { class: 'player-main-info' }, [
+                            `👤 ${player.nickname} (${player.character.name})`
+                        ]),
+                        DOM.createElement('div', { class: 'player-details' }, [
+                            `Position: (${player.x},${player.y}) | Facing: ${player.facing} | Lives: ${player.lives}`
+                        ])
                     ])
                 )
             ])
