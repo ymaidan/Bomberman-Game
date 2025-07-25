@@ -67,6 +67,14 @@ class GameRoom {
             {x: 1, y: 11, facing: "up", corner: "bottom-left"}, // Bottom-left corner  --> player 3
             {x: 13, y: 11, facing: "up", corner: "bottom-right"}, // bottom-right corner --> player 4
         ]
+
+        // Add the missing character assignments array
+        this.characterAssignments = [
+            { name: "melvis", sprite: "melvis" },
+            { name: "yaman", sprite: "yaman" },
+            { name: "sarah", sprite: "Sarah" },
+            { name: "seham", sprite: "Seham" }
+        ]
     }
 
     // if user need to join the room then we need to check if the room is full or not, otherwise we can add the user to the room with default position

@@ -13,7 +13,7 @@ export default class NetworkManager {
         this.playerId = null;
     }
 
-    // Connect to the server
+    // Connect to the server http://localhost:3000/
     connect(serverUrl = 'http://10.1.206.20:3000/') {
         return new Promise((resolve, reject) => {
             try {
