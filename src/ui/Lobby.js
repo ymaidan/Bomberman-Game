@@ -148,11 +148,12 @@ export default class Lobby {
         this.networkManager.on('gameStartTimer', (data) => {
             console.log('⏰ Server timer started:', data);
             
-            if (data.type === 'READY_COUNTDOWN') {
-                console.log('🚀 All players ready - starting countdown!');
-                this.startReadyCountdown(data.duration, data.timestamp, data.message);
-            } else {
-                this.startServerTimer(data.duration, data.timestamp);
+            if (data.type === 'WAITING_FOR_PLAYERS') {
+                console.log('⏰ 20-second wait timer started');
+                this.startServerTimer(data.duration, data.timestamp, 'Waiting for more players...');
+            } else if (data.type === 'FINAL_COUNTDOWN') {
+                console.log('🚀 10-second final countdown started!');
+                this.startFinalCountdown(data.duration, data.timestamp, data.message || 'Game starting soon!');
             }
         });
 
@@ -201,7 +202,7 @@ export default class Lobby {
     }
 
     // Timer using silent Store updates + UI updates for countdown state
-    startServerTimer(duration, serverTimestamp) {
+    startServerTimer(duration, serverTimestamp, message) {
         console.log('⏰ Starting synchronized timer:', duration, 'ms');
         
         const now = Date.now();
@@ -213,7 +214,7 @@ export default class Lobby {
             ui: {
                 ...this.lobbyStore.getState().ui,
                 isReadyCountdown: false,
-                countdownMessage: ''
+                countdownMessage: message
             },
             timer: {
                 countdownTimer: remaining
@@ -356,6 +357,63 @@ export default class Lobby {
                 readyTimerElement.style.fontWeight = 'bold';
             }
         }
+    }
+
+    // Add this method to handle the 10-second final countdown
+    startFinalCountdown(duration, serverTimestamp, message) {
+        console.log('🚀 Starting final countdown:', duration, 'ms');
+        
+        const now = Date.now();
+        const elapsed = now - serverTimestamp;
+        const remaining = Math.max(0, duration - elapsed);
+        
+        // Set countdown state
+        this.lobbyStore.setState({
+            ui: {
+                ...this.lobbyStore.getState().ui,
+                isReadyCountdown: true,
+                countdownMessage: message || 'Game starting soon!'
+            },
+            timer: {
+                countdownTimer: remaining
+            }
+        });
+        
+        // Clear existing timers
+        this.timers.forEach(timer => clearInterval(timer));
+        this.timers = [];
+        
+        // Start countdown with visual effects
+        let currentTimer = remaining;
+        let lastDisplaySecond = Math.ceil(remaining / 1000);
+        
+        const interval = setInterval(() => {
+            currentTimer -= 100;
+            const currentSecond = Math.ceil(currentTimer / 1000);
+            
+            // Silent update timer value
+            this.lobbyStore.setSilent({
+                timer: { countdownTimer: currentTimer }
+            });
+            
+            // Update display when seconds change
+            if (currentSecond !== lastDisplaySecond) {
+                this.updateTimerDisplay();
+                lastDisplaySecond = currentSecond;
+                
+                // Extra effects for final countdown
+                if (currentSecond <= 5 && currentSecond > 0) {
+                    console.log(`🚀 FINAL COUNTDOWN: ${currentSecond}!`);
+                }
+            }
+            
+            if (currentTimer <= 0) {
+                clearInterval(interval);
+                console.log('🚀 Final countdown finished!');
+            }
+        }, 100);
+        
+        this.timers.push(interval);
     }
 
     // Task 13: Create nickname entry screen
