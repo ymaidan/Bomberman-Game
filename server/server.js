@@ -59,6 +59,16 @@ class GameRoom {
         this.bombs = []
         this.powerups = []
         this.gameStartTime = null
+
+        // player positions
+        this.cornerPositions = [
+            {x: 1, y: 1}, // Top-left corner --> player 1
+            {x: 13 , y: 1}, // Top-right corner --> player 2
+            {x: 1, y: 11}, // Bottom-left corner  --> player 3
+            {x: 11, y: 13}, // bottom-right corner --> player 4
+        ]
+
+        thsi
     }
 
     // if user need to join the room then we need to check if the room is full or not, otherwise we can add the user to the room with default position
@@ -66,11 +76,13 @@ class GameRoom {
         if (this.players.size >= this.maxPlayers) {
             return false; // Room is full
         }
+        const playerIndex = this.players.size; // Get the index for the new player
+        const position = this.cornerPositions[playerIndex] || { x: 1, y: 1 }; // Default position if index exceeds
         this.players.set(playerId, {
             id: playerId,
-            nikname: PlayerData.nickname || `Player${this.players.size + 1}`,
-            x: 1,
-            y: 1,
+            nickname: PlayerData.nickname || `Player${this.players.size + 1}`,
+            x: position.x,
+            y: position.y,
             lives: 3,
             speed: 1,
             bombCount: 1,
