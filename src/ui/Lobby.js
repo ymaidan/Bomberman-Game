@@ -160,7 +160,21 @@ export default class Lobby {
         // Handle player ready updates
         this.networkManager.on('playerReady', (data) => {
             console.log('✅ Player ready update:', data);
-            this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, players: data.players } });
+            console.log(`📊 Ready status: ${data.readyCount}/${data.totalCount} players ready`);
+            
+            this.lobbyStore.setState({ 
+                ui: { 
+                    ...this.lobbyStore.getState().ui, 
+                    players: data.players 
+                } 
+            });
+            
+            // Show feedback about ready state effect on timers
+            if (data.readyCount === data.totalCount && data.totalCount >= 2) {
+                console.log('🚀 CLIENT: All players ready - expect countdown to start!');
+            } else if (data.totalCount >= 2) {
+                console.log('🔄 CLIENT: Not all ready - expect 20-second timer restart');
+            }
         });
 
         this.networkManager.on('gameStart', (data) => {
@@ -753,21 +767,26 @@ export default class Lobby {
                 `${readyPlayers}/${playerCount} players ready`
             ]),
             
-            // Show ready countdown if active - THIS IS THE KEY PART
+            // Enhanced status messages
+            DOM.createElement('div', { class: 'ready-message' }, [
+                allReady && playerCount >= 2
+                    ? '🚀 All players ready! Starting game countdown...'
+                    : playerCount < 2 
+                        ? '⏳ Waiting for more players to join...'
+                        : '⏳ Waiting for all players to be ready... (or 20s timer will expire)'
+            ]),
+            
+            // Show countdown if active
             this.isReadyCountdown ? DOM.createElement('div', { class: 'ready-countdown-section' }, [
                 DOM.createElement('div', { class: 'ready-countdown-message' }, [
-                    this.countdownMessage || 'All players ready! Game starting soon...'
+                    allReady 
+                        ? 'All players ready! Game starting soon...'
+                        : this.countdownMessage || 'Game starting soon...'
                 ]),
                 DOM.createElement('div', { class: 'ready-countdown-timer' }, [
                     `🚀 Starting in ${Math.ceil(this.countdownTimer / 1000)}s`
                 ])
-            ]) : DOM.createElement('div', { class: 'ready-message' }, [
-                allReady 
-                    ? '🚀 All players ready! Game will start soon...'
-                    : playerCount < 2 
-                        ? '⏳ Waiting for more players to join...'
-                        : '⏳ Waiting for all players to be ready...'
-            ]),
+            ]) : null,
             
             // Show regular timer if running and NOT in ready countdown
             this.countdownTimer > 0 && !this.isReadyCountdown ? DOM.createElement('div', { class: 'timer-display' }, [
