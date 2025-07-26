@@ -1,0 +1,292 @@
+const MESSAGE_TYPES = require('./MessageTypes');
+
+class SocketHandlers {
+    constructor(io, roomManager, gameLogic) {
+        this.io = io;
+        this.roomManager = roomManager;
+        this.gameLogic = gameLogic;
+    }
+
+    handleJoinRoom(socket, data) {
+        console.log('🔥 SERVER: Received JOIN_ROOM message from', socket.id, 'with data:', data);
+        
+        try {
+            const { nickname, roomId } = data;
+            console.log('🔥 SERVER: Extracted nickname:', nickname, 'roomId:', roomId);
+
+            // Validate nickname
+            if (!nickname || nickname.trim().length < 2 || nickname.trim().length > 20) {
+                console.log('❌ SERVER: Invalid nickname length:', nickname?.trim()?.length);
+                socket.emit(MESSAGE_TYPES.ERROR, { 
+                    message: 'Nickname must be between 2 and 20 characters', 
+                    type: 'INVALID_NICKNAME' 
+                });
+                return;
+            }
+
+            // Check if player already in room
+            if (this.roomManager.getPlayerRoom(socket.id)) {
+                console.log('❌ SERVER: Player already in room:', this.roomManager.getPlayerRoom(socket.id));
+                socket.emit(MESSAGE_TYPES.ERROR, { 
+                    message: 'You are already in a room', 
+                    type: 'ALREADY_IN_ROOM' 
+                });
+                return;
+            }
+
+            // Find or create room
+            let targetRoomId = roomId;
+            if (!targetRoomId) {
+                targetRoomId = this.roomManager.findAvailableRoom();
+                if (!targetRoomId) {
+                    targetRoomId = this.roomManager.createRoom();
+                }
+            }
+
+            let room = this.roomManager.getRoom(targetRoomId);
+            if (!room) {
+                console.log('🆕 SERVER: Creating new room:', targetRoomId);
+                room = new (require('./GameRoom'))(targetRoomId);
+                this.roomManager.rooms.set(targetRoomId, room);
+            }
+
+            // Validate room state
+            if (room.gameState !== 'waiting') {
+                console.log('❌ SERVER: Cannot join - game already in progress:', room.gameState);
+                socket.emit(MESSAGE_TYPES.ERROR, { 
+                    message: 'Game is already in progress. Please wait for the next game.', 
+                    type: 'GAME_IN_PROGRESS' 
+                });
+                return;
+            }
+
+            if (room.isFull()) {
+                console.log('❌ SERVER: Room is full');
+                socket.emit(MESSAGE_TYPES.ERROR, { 
+                    message: 'Room is full (4/4 players)', 
+                    type: 'ROOM_FULL' 
+                });
+                return;
+            }
+
+            // Check nickname uniqueness
+            const existingPlayer = room.getAllPlayers().find(p => p.nickname === nickname.trim());
+            if (existingPlayer) {
+                console.log('❌ SERVER: Nickname already taken:', nickname.trim());
+                socket.emit(MESSAGE_TYPES.ERROR, { 
+                    message: 'Nickname already taken in this room', 
+                    type: 'NICKNAME_TAKEN' 
+                });
+                return;
+            }
+
+            // Add player to room
+            const success = room.addPlayer(socket.id, { nickname: nickname.trim() });
+            if (!success) {
+                console.log('❌ SERVER: Failed to add player to room');
+                socket.emit(MESSAGE_TYPES.ERROR, { 
+                    message: 'Failed to join room', 
+                    type: 'JOIN_FAILED' 
+                });
+                return;
+            }
+
+            this.roomManager.setPlayerRoom(socket.id, targetRoomId);
+            socket.join(targetRoomId);
+
+            const playerData = room.getPlayer(socket.id);
+            const allPlayers = room.getAllPlayers();
+            
+            // Notify player and others
+            socket.emit(MESSAGE_TYPES.ROOM_JOINED, {
+                roomId: targetRoomId,
+                player: playerData,
+                players: allPlayers,
+            });
+
+            socket.to(targetRoomId).emit(MESSAGE_TYPES.PLAYER_JOINED, {
+                player: playerData,
+                players: allPlayers,
+            });
+
+            console.log(`✅ SERVER: Player ${nickname} joined room ${targetRoomId}`);
+
+            // Handle timers based on player count
+            this.handleRoomTimers(targetRoomId, allPlayers);
+
+        } catch (error) {
+            console.error('💥 SERVER ERROR in JOIN_ROOM:', error);
+            socket.emit(MESSAGE_TYPES.ERROR, { 
+                message: 'Server error occurred', 
+                type: 'SERVER_ERROR' 
+            });
+        }
+    }
+
+    handlePlayerReady(socket, data) {
+        console.log('✅ SERVER: Player ready toggle from:', socket.id, 'data:', data);
+        
+        const roomId = this.roomManager.getPlayerRoom(socket.id);
+        if (!roomId) return;
+
+        const room = this.roomManager.getRoom(roomId);
+        if (!room) return;
+
+        const player = room.getPlayer(socket.id);
+        if (!player) return;
+
+        if (room.gameState !== 'waiting') {
+            console.log('⚠️ SERVER: Cannot change ready state - game already started');
+            return;
+        }
+
+        const newReadyState = data && data.isReady !== undefined ? data.isReady : !player.isReady;
+        player.isReady = newReadyState;
+        
+        console.log('✅ SERVER: Player', player.nickname, 'is now', newReadyState ? 'READY' : 'NOT READY');
+
+        const allPlayers = room.getAllPlayers();
+        const readyCount = allPlayers.filter(p => p.isReady).length;
+        const totalCount = allPlayers.length;
+        
+        this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_READY, {
+            players: allPlayers,
+            readyCount: readyCount,
+            totalCount: totalCount
+        });
+
+        // Handle ready logic
+        if (totalCount >= 2) {
+            if (readyCount === totalCount) {
+                console.log('🚀 SERVER: ALL players ready - starting 10-second countdown immediately!');
+                this.roomManager.clearAllTimers(roomId);
+                this.gameLogic.startFinalCountdown(roomId);
+            } else {
+                console.log('🔄 SERVER: Not all players ready - restarting 20-second wait timer');
+                this.gameLogic.restartWaitTimer(roomId);
+            }
+        }
+    }
+
+    handlePlayerMove(socket, data) {
+        const roomId = this.roomManager.getPlayerRoom(socket.id);
+        if (!roomId) return;
+
+        const room = this.roomManager.getRoom(roomId);
+        if (!room || room.gameState !== 'playing') return;
+
+        const player = room.getPlayer(socket.id);
+        if (!player) return;
+
+        const newX = data.x !== undefined ? Math.max(0, Math.min(12, data.x)) : player.x;
+        const newY = data.y !== undefined ? Math.max(0, Math.min(10, data.y)) : player.y;
+        
+        room.updatePlayerFacing(socket.id, newX, newY);
+
+        this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
+            playerId: socket.id,
+            x: player.x,
+            y: player.y,
+            facing: player.facing,
+            character: player.character,
+            timestamp: Date.now(),
+        });
+    }
+
+    handleBombPlaced(socket, data) {
+        const roomId = this.roomManager.getPlayerRoom(socket.id);
+        if (!roomId) return;
+
+        const room = this.roomManager.getRoom(roomId);
+        if (!room || room.gameState !== 'playing') return;
+
+        const player = room.getPlayer(socket.id);
+        if (!player) return;
+
+        const bomb = {
+            id: `bomb_${Date.now()}_${socket.id}`,
+            playerId: socket.id,
+            x: data.x || player.x,
+            y: data.y || player.y,
+            range: player.bombRange,
+            timestamp: Date.now()
+        };
+
+        room.bombs.push(bomb);
+        this.io.to(roomId).emit(MESSAGE_TYPES.BOMB_PLACED, bomb);
+
+        setTimeout(() => {
+            const bombIndex = room.bombs.findIndex(b => b.id === bomb.id);
+            if (bombIndex !== -1) {
+                room.bombs.splice(bombIndex, 1);
+                this.io.to(roomId).emit(MESSAGE_TYPES.BOMB_EXPLODED, {
+                    bombId: bomb.id,
+                    x: bomb.x,
+                    y: bomb.y,
+                    range: bomb.range,
+                });
+            }
+        }, 3000);
+    }
+
+    handlePlayerLeave(socket) {
+        console.log('🚪 SERVER: Player leaving:', socket.id);
+        
+        const roomId = this.roomManager.getPlayerRoom(socket.id);
+        if (!roomId) return;
+
+        const room = this.roomManager.getRoom(roomId);
+        if (!room) return;
+
+        const player = room.getPlayer(socket.id);
+        
+        if (player) {
+            room.removePlayer(socket.id);
+            this.roomManager.removePlayerRoom(socket.id);
+            socket.leave(roomId);
+
+            const remainingPlayers = room.getAllPlayers();
+
+            socket.emit(MESSAGE_TYPES.ROOM_LEFT, {
+                message: 'You left the room successfully'
+            });
+
+            socket.to(roomId).emit(MESSAGE_TYPES.PLAYER_LEFT, {
+                playerId: socket.id,
+                nickname: player.nickname || 'Unknown',
+                players: remainingPlayers,
+            });
+
+            console.log(`✅ SERVER: Player ${player.nickname || 'Unknown'} left room ${roomId}`);
+        }
+        
+        setTimeout(() => this.roomManager.cleanUpEmptyRooms(), 1000);
+    }
+
+    handleRoomTimers(roomId, allPlayers) {
+        const playerCount = allPlayers.length;
+        const readyCount = allPlayers.filter(p => p.isReady).length;
+
+        if (playerCount === 4) {
+            if (readyCount === playerCount) {
+                console.log('🚀 SERVER: 4 players and all ready - starting countdown immediately!');
+                this.gameLogic.startFinalCountdown(roomId);
+            } else {
+                console.log('🔄 SERVER: 4 players but not all ready - starting 20-second timer');
+                this.gameLogic.restartWaitTimer(roomId);
+            }
+        } else if (playerCount >= 2) {
+            if (readyCount === playerCount) {
+                console.log('🚀 SERVER: All current players ready - starting countdown!');
+                this.gameLogic.startFinalCountdown(roomId);
+            } else {
+                if (!this.roomManager.hasTimer(roomId)) {
+                    console.log('⏰ SERVER: Starting 20-second wait timer');
+                    this.gameLogic.startRoomTimer(roomId);
+                }
+            }
+        }
+    }
+}
+
+module.exports = SocketHandlers;
