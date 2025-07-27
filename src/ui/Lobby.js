@@ -179,13 +179,23 @@ export default class Lobby {
 
         this.networkManager.on('gameStart', (data) => {
             console.log('🚀 Game starting!', data);
+            console.log('🗺️ DEBUG: Received mapGrid from server:', data.mapGrid ? 'YES' : 'NO');
+            if (data.mapGrid) {
+                console.log('🗺️ DEBUG: Map dimensions:', data.mapGrid.length, 'x', data.mapGrid[0]?.length);
+                console.table(data.mapGrid); // Show the actual map
+            }
             
             // Clear any running timers
             this.timers.forEach(timer => clearInterval(timer));
             this.timers = [];
             
-            // Store the player data for the map to use
-            window.gameData = data;
+            // Store the player data AND map for the map to use
+            window.gameData = {
+                players: data.players || [],
+                mapGrid: data.mapGrid || null
+            };
+            
+            console.log('🗺️ DEBUG: Stored in window.gameData:', window.gameData.mapGrid ? 'YES' : 'NO');
             
             // Use the global phase change function
             window.changePhase('playing');

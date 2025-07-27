@@ -115,16 +115,112 @@ class GameRoom {
 
     // Start the game
     startGame() {
-        // Remove the ready requirement - game starts based on timers per README
         if (this.players.size >= 2) {
             this.gameState = 'playing';
             this.gameStartTime = new Date();
+            
+            // 🆕 Generate the map once on server
+            this.mapGrid = this.generateGameMap();
+            
             console.log(`✅ Game started in room ${this.roomId} with ${this.players.size} players`);
-            return true; // Game started successfully
+            return true;
         }
         
         console.log(`❌ Cannot start game in room ${this.roomId} - not enough players (${this.players.size})`);
-        return false; // Cannot start game
+        return false;
+    }
+
+    // 🆕 ADD THIS METHOD - Generate map on server
+    generateGameMap() {
+        const rows = 13;
+        const cols = 15;
+        const grid = [];
+        
+        // Step 1: Create basic structure (walls and empty)
+        for (let y = 0; y < rows; y++) {
+            const row = [];
+            for (let x = 0; x < cols; x++) {
+                if (this.isFixedWallPosition(x, y, cols, rows)) {
+                    row.push('wall');  // Permanent walls
+                } else {
+                    row.push('empty'); // Everything else starts empty
+                }
+            }
+            grid.push(row);
+        }
+        
+        // Step 2: Add random destructible blocks
+        this.addRandomBlocks(grid, rows, cols);
+        
+        console.log('🗺️ SERVER: Generated map for room', this.roomId);
+        console.table(grid);
+        return grid;
+    }
+
+    // 🆕 ADD THIS METHOD - Fixed wall positions
+    isFixedWallPosition(x, y, cols, rows) {
+        // Border walls
+        if (x === 0 || x === cols - 1 || y === 0 || y === rows - 1) {
+            return true;
+        }
+        
+        // Internal grid pattern (classic Bomberman)
+        if (x % 2 === 0 && y % 2 === 0) {
+            return true;
+        }
+        
+        return false;
+    }
+
+    // 🆕 ADD THIS METHOD - Add random blocks
+    addRandomBlocks(grid, rows, cols) {
+        const blockDensity = 0.35; // 35% of empty spaces get blocks
+        
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                // Only place blocks in empty spaces
+                if (grid[y][x] === 'empty') {
+                    // Don't place blocks in safe zones
+                    if (this.isStartingSafeZone(x, y)) {
+                        continue; // Keep safe zones clear
+                    }
+                    
+                    // Randomly place blocks
+                    if (Math.random() < blockDensity) {
+                        grid[y][x] = 'block';
+                    }
+                }
+            }
+        }
+        
+        // Ensure starting positions are clear
+        grid[1][1] = 'empty';           // Top-left
+        grid[1][cols-2] = 'empty';      // Top-right  
+        grid[rows-2][1] = 'empty';      // Bottom-left
+        grid[rows-2][cols-2] = 'empty'; // Bottom-right
+        
+        console.log('📦 SERVER: Blocks added to map');
+    }
+
+    // 🆕 ADD THIS METHOD - Safe zone detection
+    isStartingSafeZone(x, y) {
+        const startingPositions = [
+            {x: 1, y: 1},      // Top-left
+            {x: 13, y: 1},     // Top-right  
+            {x: 1, y: 11},     // Bottom-left
+            {x: 13, y: 11}     // Bottom-right
+        ];
+        
+        const safeRadius = 1; // 1 cell radius around starting position
+        
+        for (let start of startingPositions) {
+            const distance = Math.abs(x - start.x) + Math.abs(y - start.y);
+            if (distance <= safeRadius) {
+                return true;
+            }
+        }
+        
+        return false;
     }
 
     // Keep the old method for reference but rename it

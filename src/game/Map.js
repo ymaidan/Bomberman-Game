@@ -6,7 +6,8 @@ export default class Map {
     constructor(gameState) {
         this.gameState = gameState;
         this.players = [];
-        this.mapGrid = this.generateMap();
+        this.mapGrid = null; // Don't generate immediately
+        this.waitingForServerMap = true; // 🆕 ADD THIS FLAG
     }
 
     // Generate basic map grid
@@ -15,6 +16,7 @@ export default class Map {
         const cols = 15;
         const grid = [];
         
+        // Step 1: Create basic structure (walls and empty)
         for (let y = 0; y < rows; y++) {
             const row = [];
             for (let x = 0; x < cols; x++) {
@@ -30,13 +32,59 @@ export default class Map {
             grid.push(row);
         }
         
-        // Clear corner spawn points
-        grid[1][1] = 'empty';
-        grid[1][cols-2] = 'empty';
-        grid[rows-2][1] = 'empty';
-        grid[rows-2][cols-2] = 'empty';
+        // Step 2: Add random blocks to empty spaces
+        this.addRandomBlocks(grid, rows, cols);
+        
+        // Step 3: Clear corner spawn points (ensure players can spawn)
+        grid[1][1] = 'empty';           // Top-left
+        grid[1][cols-2] = 'empty';      // Top-right
+        grid[rows-2][1] = 'empty';      // Bottom-left
+        grid[rows-2][cols-2] = 'empty'; // Bottom-right
         
         return grid;
+    }
+
+    // Add this new method to Map.js
+    addRandomBlocks(grid, rows, cols) {
+        const blockDensity = 0.3; // 30% of empty spaces become blocks
+        
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                // Only place blocks in empty spaces
+                if (grid[y][x] === 'empty') {
+                    // Don't place blocks too close to starting corners
+                    if (this.isNearStartingPosition(x, y)) {
+                        continue; // Skip this position
+                    }
+                    
+                    // Randomly place a block
+                    if (Math.random() < blockDensity) {
+                        grid[y][x] = 'block';
+                    }
+                }
+            }
+        }
+    }
+
+    // Add this helper method to Map.js
+    isNearStartingPosition(x, y) {
+        const startingPositions = [
+            {x: 1, y: 1},      // Top-left
+            {x: 13, y: 1},     // Top-right  
+            {x: 1, y: 11},     // Bottom-left
+            {x: 13, y: 11}     // Bottom-right
+        ];
+        
+        const safeRadius = 1; // 1 cell radius around each starting position
+        
+        for (let start of startingPositions) {
+            const distance = Math.abs(x - start.x) + Math.abs(y - start.y);
+            if (distance <= safeRadius) {
+                return true; // Too close to starting position
+            }
+        }
+        
+        return false;
     }
 
 
@@ -66,6 +114,22 @@ export default class Map {
 
     }
 
+    // Add this new method to your Map class (after createCharacterSprite method)
+    renderCellContent(cellType) {
+        switch(cellType) {
+            case 'wall':
+                // No emoji - pure CSS brick design
+                return DOM.createElement('div', { class: 'wall-sprite' }, []);
+            case 'block':
+                // No emoji - pure CSS design  
+                return DOM.createElement('div', { class: 'block-sprite' }, []);
+            case 'empty':
+                return null; // Empty green space
+            default:
+                return null;
+        }
+    }
+
 
 
 
@@ -74,12 +138,40 @@ export default class Map {
         const state = this.gameState.getState();
         this.players = state.players || [];
         
-       console.log('🗺️ MAP: Rendering with players:', this.players.map(p => ({ 
+        // 🔄 IMPROVED server map prioritization
+        if (!this.mapGrid) {
+            if (window.gameData && window.gameData.mapGrid) {
+                console.log('🗺️ CLIENT: Using server-provided map from window.gameData');
+                this.mapGrid = window.gameData.mapGrid;
+                this.waitingForServerMap = false; // 🆕 Server map received
+                // Store in gameState for future renders
+                this.gameState.setState({ mapGrid: this.mapGrid });
+            } else if (state.mapGrid) {
+                console.log('🗺️ CLIENT: Using mapGrid from gameState');
+                this.mapGrid = state.mapGrid;
+                this.waitingForServerMap = false; // 🆕 Server map received
+            } else if (!this.waitingForServerMap) {
+                // Only generate fallback if we're not expecting server data
+                console.log('🗺️ CLIENT: Generating fallback map');
+                this.mapGrid = this.generateMap();
+            } else {
+                // Show loading message while waiting for server map
+                console.log('🗺️ CLIENT: Waiting for server map...');
+                return this.renderLoadingMap();
+            }
+        }
+        
+        // If still no map, show loading
+        if (!this.mapGrid) {
+            return this.renderLoadingMap();
+        }
+        
+        console.log('🗺️ MAP: Rendering with players:', this.players.map(p => ({ 
             name: p.nickname, 
             character: p.character, 
             position: `(${p.x},${p.y})`, 
             facing: p.facing 
-        })))
+        })));
         
         return DOM.createElement('div', { class: 'game-screen' }, [
             DOM.createElement('div', { class: 'game-header' }, [
@@ -100,14 +192,11 @@ export default class Map {
                                 class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
                                 'data-x': x,
                                 'data-y': y,
-                                style: 'position: relative;' // For absolute positioning of player names
+                                style: 'position: relative;'
                             }, [
-                                // Show character sprite if player present, otherwise show cell content
                                 playerAtPosition ? 
                                     this.createCharacterSprite(playerAtPosition) :
-                                    cell === 'wall' ? 
-                                        DOM.createElement('div', { class: 'wall-sprite' }, ['🧱']) : 
-                                        null
+                                    this.renderCellContent(cell)
                             ])
                         })
                     )
@@ -115,7 +204,7 @@ export default class Map {
             ),
             
             // Player list
-             DOM.createElement('div', { class: 'players-list' }, [
+            DOM.createElement('div', { class: 'players-list' }, [
                 DOM.createElement('h3', {}, ['Players:']),
                 ...this.players.map(player => 
                     DOM.createElement('div', { 
@@ -130,6 +219,24 @@ export default class Map {
                         ])
                     ])
                 )
+            ])
+        ]);
+    }
+
+    // 🆕 ADD THIS METHOD - Loading screen while waiting for server map
+    renderLoadingMap() {
+        return DOM.createElement('div', { class: 'game-screen' }, [
+            DOM.createElement('div', { class: 'game-header' }, [
+                DOM.createElement('h1', {}, ['💣 BOMBERMAN DOM 💣']),
+                DOM.createElement('div', { class: 'game-info' }, [
+                    'Loading game map...'
+                ])
+            ]),
+            DOM.createElement('div', { class: 'loading-map' }, [
+                DOM.createElement('div', { class: 'loading-message' }, [
+                    '🗺️ Synchronizing map with server...'
+                ]),
+                DOM.createElement('div', { class: 'loading-spinner' }, ['⏳'])
             ])
         ]);
     }

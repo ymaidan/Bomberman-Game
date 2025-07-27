@@ -29,6 +29,7 @@ class GameLogic {
                 players: room.getAllPlayers(),
                 gameStartTime: room.gameStartTime,
                 roomId: roomId,
+                mapGrid: room.mapGrid,
                 message: 'Game has started! No new players can join.'
             });
 

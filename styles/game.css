@@ -515,13 +515,62 @@ TODO: Add retro game board styles here
     box-sizing: border-box;
 }
 
+/* Enhanced wall styling - Remove emoji, use CSS brick pattern */
 .map-cell.wall {
-    background-color: #8B4513;
+    background: linear-gradient(135deg, #8B4513 0%, #A0522D 50%, #654321 100%);
     border: 2px solid #000;
     border-style: outset;
     box-shadow: 
-        inset -1px -1px 0 #654321,
-        inset 1px 1px 0 #CD853F;
+        inset -2px -2px 0 #654321,
+        inset 2px 2px 0 #CD853F,
+        inset 0 0 4px rgba(0,0,0,0.4);
+    position: relative;
+}
+
+/* Add brick texture pattern */
+.map-cell.wall::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        linear-gradient(90deg, rgba(0,0,0,0.2) 1px, transparent 1px),
+        linear-gradient(rgba(0,0,0,0.2) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(139,69,19,0.3) 0, rgba(139,69,19,0.3) 50%, transparent 50%);
+    background-size: 8px 8px, 8px 8px, 16px 8px;
+    background-position: 0 0, 0 0, 0 4px;
+    pointer-events: none;
+}
+
+/* Improved wall sprite - no emoji, just CSS design */
+.wall-sprite {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(45deg, #A0522D 25%, transparent 25%, transparent 75%, #A0522D 75%);
+    background-size: 6px 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Add mortar lines to make it look like bricks */
+.wall-sprite::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        linear-gradient(0deg, #000 1px, transparent 1px),
+        linear-gradient(90deg, #000 1px, transparent 1px);
+    background-size: 100% 12px, 20px 100%;
+    background-position: 0 6px, 10px 0;
+    opacity: 0.3;
 }
 
 .map-cell.empty {
@@ -573,6 +622,103 @@ TODO: Add retro game board styles here
 .player-3 { border-color: var(--player-3-color) !important; }
 .player-4 { border-color: var(--player-4-color) !important; }
 
+/* Destructible block styling - Grey rock design */
+.map-cell.block {
+    background: linear-gradient(135deg, #8B8680 0%, #696969 50%, #4F4F4F 100%);
+    border: 2px solid #2F2F2F;
+    border-style: outset;
+    box-shadow: 
+        inset -2px -2px 0 #2F2F2F,
+        inset 2px 2px 0 #A9A9A9,
+        inset 0 0 4px rgba(0,0,0,0.3);
+    position: relative;
+}
+
+/* Add texture pattern to blocks */
+.map-cell.block::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        radial-gradient(circle at 25% 25%, rgba(169,169,169,0.3) 2px, transparent 2px),
+        radial-gradient(circle at 75% 75%, rgba(47,47,47,0.3) 1px, transparent 1px),
+        radial-gradient(circle at 50% 50%, rgba(105,105,105,0.2) 1px, transparent 1px);
+    background-size: 8px 8px, 6px 6px, 4px 4px;
+    background-position: 0 0, 3px 3px, 1px 1px;
+    pointer-events: none;
+}
+
+/* Block sprite styling - Remove emoji, use CSS design */
+.block-sprite {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(45deg, #666 25%, transparent 25%, transparent 75%, #666 75%);
+    background-size: 4px 4px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Add crack pattern to make it look like rock */
+.block-sprite::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 1px;
+    background: #2F2F2F;
+    transform: translate(-50%, -50%) rotate(45deg);
+    box-shadow: 
+        -8px -3px 0 #2F2F2F,
+        5px 4px 0 #2F2F2F,
+        -3px 6px 0 #2F2F2F;
+}
+
+/* Enhanced hover effect */
+.map-cell.block:hover {
+    background: linear-gradient(135deg, #A9A9A9 0%, #7F7F7F 50%, #5F5F5F 100%);
+    cursor: pointer;
+    transform: scale(0.95);
+    transition: all 0.1s ease;
+}
+
+/* Improved breaking animation */
+.map-cell.block.breaking {
+    animation: blockBreak 0.4s ease-out;
+}
+
+@keyframes blockBreak {
+    0% { 
+        transform: scale(1); 
+        opacity: 1; 
+        filter: brightness(1);
+    }
+    25% { 
+        transform: scale(1.05); 
+        filter: brightness(1.2);
+    }
+    50% { 
+        transform: scale(1.1) rotate(5deg); 
+        opacity: 0.8; 
+        filter: brightness(1.5);
+    }
+    75% { 
+        transform: scale(0.8) rotate(-5deg); 
+        opacity: 0.4;
+    }
+    100% { 
+        transform: scale(0); 
+        opacity: 0; 
+    }
+}
+
+/* Keep walls as emoji fill */
 .wall-sprite {
     width: 100%;
     height: 100%;
@@ -580,6 +726,7 @@ TODO: Add retro game board styles here
     align-items: center;
     justify-content: center;
     font-size: 20px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
 }
 
 /* Leave Room Button */
@@ -830,4 +977,42 @@ TODO: Add retro game board styles here
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-5px); }
     75% { transform: translateX(5px); }
+}
+
+/* Add these styles to styles/game.css for loading screen */
+
+.loading-map {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    background: #333;
+    border: 4px solid #000;
+    border-style: outset;
+    margin: 20px;
+    padding: 40px;
+    box-shadow: 
+        inset -2px -2px 0 #111,
+        inset 2px 2px 0 #555,
+        4px 4px 0 #000;
+}
+
+.loading-message {
+    color: #ffff00;
+    font-size: 1.5em;
+    font-family: 'Courier New', monospace;
+    text-align: center;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 0 #000;
+}
+
+.loading-spinner {
+    font-size: 3em;
+    animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }

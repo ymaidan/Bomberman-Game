@@ -20,13 +20,18 @@ function renderCurrentView() {
         
         // Set game data when transitioning to playing
         if (window.gameData) {
+            console.log('🗺️ MAIN: Processing gameData:', window.gameData);
+            console.log('🗺️ MAIN: MapGrid present:', !!window.gameData.mapGrid);
+            
             gameState.setState({
                 gamePhase: 'playing',
                 players: window.gameData.players || [],
+                mapGrid: window.gameData.mapGrid,  // 🔧 STORE MAP DIRECTLY
                 gameData: window.gameData
             });
-            // Clear the temporary data
-            window.gameData = null;
+            
+            // 🔧 DON'T clear immediately - let Map component access it first
+            // Map component will clear it after using
         }
         
         currentComponent = map;
