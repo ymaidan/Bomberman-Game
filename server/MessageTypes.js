@@ -20,7 +20,11 @@ const MESSAGE_TYPES = {
             BOMB_PLACED: 'BOMB_PLACED',
             BOMB_EXPLODED: 'BOMB_EXPLODED',
             POWERUP_COLLECT: 'POWERUP_COLLECT',
+
+            // chat messages
             CHAT_MESSAGE: 'CHAT_MESSAGE',
+            CHAT_HISTORY: 'CHAT_HISTORY',
+            CHAT_ERROR: 'CHAT_ERROR',
 
             // state sync
             ROOM_STATE: 'ROOM_STATE',

@@ -88,6 +88,29 @@ export default class NetworkManager {
         this.socket.on(this.messageTypes.TIMER_EXPIRED, (data) => {
             this.emit('timerExpired', data);
         });
+
+
+
+
+        // { chat event handlers 🤡}
+
+        // on chat message received, emit 'chatMessage' event
+        this.socket.on(this.messageTypes.CHAT_MESSAGE, (data) => {
+            console.log('📥 Received chat message:', data)
+            this.emit('chatMessage', data)
+        })
+
+
+        this.socket.on(this.messageTypes.CHAT_HISTORY, (data) => {
+            console.log('📜 Received chat history:', data)
+            this.emit('chatHistory', data)
+        })
+
+        this.socket.on(this.messageTypes.CHAT_ERROR, (data) => {
+            console.error('❌ Chat error:', data)
+            this.emit('chatError', data)
+        })
+
     }
 
     // Join a room with nickname
@@ -124,6 +147,42 @@ export default class NetworkManager {
             isReady: isReady
         });
     }
+
+
+
+
+    // Send chat message
+
+    sendChatMessage(message) {
+        if (!this.isConnected || !this.roomId) {
+            console.error('❌ 3mo samy ... Not connected or no room joined')
+            return false
+        }
+
+        // Validate message
+        if (!message || message.trim().length === 0) {
+            console.error('❌ Yoo .. You cannot send an empty message')
+            return false
+        }
+
+        console.log('📤 Sending chat message:', message)
+
+        this.socket.emit(this.messageTypes.CHAT_MESSAGE, {
+            message: message.trim(), // Trim whitespace
+            roomId: this.roomId,
+        })
+        
+        return true
+        
+    }
+
+
+
+
+
+
+
+
 
     // Generic event handler system
     on(event, handler) {

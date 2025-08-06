@@ -53,6 +53,11 @@ io.on('connection', (socket) => {
         socketHandlers.handleBombPlaced(socket, data);
     });
 
+    // Chat events
+    socket.on(MESSAGE_TYPES.CHAT_MESSAGE, (data) => {
+        socketHandlers.handleChatMessage(socket, data)
+    })
+
     // Disconnect event
     socket.on('disconnect', () => {
         console.log(`User disconnected: ${socket.id}`);

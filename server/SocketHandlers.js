@@ -287,6 +287,112 @@ class SocketHandlers {
             }
         }
     }
+
+
+
+    // Handle chat messages
+    handleChatMessage(socket, data) {
+        console.log('📥 SERVER: Received chat message from', socket.id, 'data:', data);
+        
+        try {
+
+            const { message, roomId } = data
+            const playerRoomId = this.roomManager.getPlayerRoom(socket.id)
+
+            // Validate room
+            if (!playerRoomId || playerRoomId !== roomId) {
+                console.error('❌ SERVER: Player not in room or invalid room ID');
+                socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
+                    message: 'You are not in this room',
+                    type: 'INVALID_ROOM'
+                })
+                return
+            }
+
+
+            // Validate player in this room
+            const player = room.getPlayer(socket.id)
+            if (!player) {
+                console.error('❌ SERVER: Player not found in room');
+                socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
+                    message: 'Player not found in this room',
+                    type: 'PLAYER_NOT_FOUND'
+                })
+                return
+            }
+
+            // double Validate message
+            if (!message || message.trim().length === 0) {
+                console.error('❌ SERVER: Empty chat message')
+                socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
+                    message: 'You cannot send an empty message',
+                    type: 'EMPTY_MESSAGE'
+                })
+                return
+            }
+
+
+            // check message length
+            if (message.length > 200) {
+                console.error('❌ SERVER: Chat message too long:', message.length)
+                socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
+                    message: 'Message cannot exceed 200 characters',
+                    type: 'MESSAGE_TOO_LONG'
+                })
+                return
+            }
+
+            // simple rate limiting just for fun lol ...
+            const now = Date.now()
+            if(player.lastChatTime && now - player.lastChatTime < 1000) {
+                console.error('❌ SERVER: Rate limit exceeded for chat message')
+                socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
+                    message: 'You are sending messages too fast. Please wait a moment.',
+                    type: 'RATE_LIMIT'
+                })
+                return
+
+            }
+
+            player.lastChatTime = now // Update last chat time
+
+            // create chat message object
+            const chatMessage = {
+                id: `chat_${Date.now()}_${socket.id}`, // to ensure uniqueness ya3ny
+                playerId: socket.id, // from who this message is sent ?😶‍🌫️
+                playerNumber: player.playerNumber,
+                nickname: player.nickname || 'Unknown', // in case nickname is not set
+                character: player.character || 'default',
+                message: message.trim(),
+                timestamp: now,
+                type: 'player'
+            }
+
+            // add to room chat history (temp storage) if it doesn't exist
+            if (!room.chatHistory) {
+                room.chatHistory = []
+            }
+
+            room.chatHistory.push(chatMessage)
+
+            if (room.chatHistory.length > 100) {
+               room.chatHistory = room.chatHistory.slice(-100) // Keep only the last 100 messages
+            }
+
+
+            // Emit to all players in the room
+            this.io.to(playerRoomId).emit(MESSAGE_TYPES.CHAT_MESSAGE, chatMessage)
+            
+            console.log(`💬 SERVER: Chat message from ${player.nickname}: "${message}"`)
+        } catch (error) {
+            console.error('💥 SERVER ERROR in CHAT_MESSAGE:', error)
+            socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
+                message: 'Server error occurred',
+                type: 'SERVER_ERROR'
+            })
+        }
+      
+    }
 }
 
 module.exports = SocketHandlers;

@@ -1016,3 +1016,292 @@ TODO: Add retro game board styles here
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
+
+/* Chat Container */
+.chat-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 350px;
+    background: rgba(0, 0, 0, 0.9);
+    border: 2px solid #333;
+    border-radius: 10px;
+    color: white;
+    font-family: Arial, sans-serif;
+    z-index: 1000;
+    transition: all 0.3s ease;
+}
+
+.chat-container.hidden {
+    width: auto;
+    height: auto;
+}
+
+.chat-container.minimized {
+    height: 50px;
+    overflow: hidden;
+}
+
+/* Chat Header */
+.chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px 8px 0 0;
+    border-bottom: 1px solid #444;
+}
+
+.chat-title {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.chat-controls {
+    display: flex;
+    gap: 5px;
+}
+
+.chat-minimize-btn,
+.chat-close-btn {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.chat-minimize-btn:hover,
+.chat-close-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Chat Messages */
+.chat-messages {
+    height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #666 transparent;
+}
+
+.chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+    background: #666;
+    border-radius: 3px;
+}
+
+/* Chat Message Styles */
+.chat-message {
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.player-message .message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.player-name {
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.message-time {
+    font-size: 10px;
+    color: #aaa;
+}
+
+.message-text {
+    padding-left: 4px;
+    word-wrap: break-word;
+}
+
+/* System Messages */
+.system-message {
+    font-style: italic;
+    color: #bbb;
+    font-size: 12px;
+    text-align: center;
+    padding: 2px 0;
+}
+
+.system-message.system {
+    color: #4ECDC4;
+}
+
+.system-message.join {
+    color: #90EE90;
+}
+
+.system-message.leave {
+    color: #FFA07A;
+}
+
+.system-message.game {
+    color: #FFD700;
+    font-weight: bold;
+}
+
+.system-message.error {
+    color: #FF6B6B;
+}
+
+/* Chat Input */
+.chat-input-container {
+    display: flex;
+    padding: 10px;
+    gap: 8px;
+    border-top: 1px solid #444;
+}
+
+.chat-input {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #555;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    font-size: 13px;
+}
+
+.chat-input::placeholder {
+    color: #aaa;
+}
+
+.chat-input:focus {
+    outline: none;
+    border-color: #4ECDC4;
+}
+
+.chat-send-btn {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 4px;
+    background: #4ECDC4;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.chat-send-btn:hover:not(:disabled) {
+    background: #45B7D1;
+}
+
+.chat-send-btn:disabled {
+    background: #666;
+    cursor: not-allowed;
+}
+
+/* Chat Toggle Button */
+.chat-toggle-btn {
+    position: relative;
+    padding: 10px 15px;
+    border: 2px solid #333;
+    border-radius: 25px;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.3s ease;
+}
+
+.chat-toggle-btn:hover,
+.chat-toggle-btn.active {
+    background: #4ECDC4;
+    border-color: #4ECDC4;
+}
+
+.unread-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #FF6B6B;
+    color: white;
+    border-radius: 50%;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: bold;
+    min-width: 16px;
+    text-align: center;
+}
+
+/* Minimized State */
+.minimized-unread {
+    padding: 5px 10px;
+    text-align: center;
+    font-size: 11px;
+    color: #FFD700;
+    background: rgba(255, 215, 0, 0.1);
+    border-radius: 0 0 8px 8px;
+}
+
+/* Typing Indicator */
+.typing-indicator {
+    font-style: italic;
+    color: #aaa;
+    font-size: 11px;
+    padding: 2px 0;
+}
+
+/* Game Layout Adjustments */
+.game-content {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.game-map {
+    flex: 1;
+}
+
+.game-sidebar {
+    width: 300px;
+    background: rgba(0, 0, 0, 0.1);
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.game-controls-hint {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 5px;
+}
+
+/* Player Colors */
+:root {
+    --player-1-color: #FF6B6B;
+    --player-2-color: #4ECDC4;
+    --player-3-color: #45B7D1;
+    --player-4-color: #FFA07A;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .chat-container {
+        width: 280px;
+        bottom: 10px;
+        right: 10px;
+    }
+    
+    .game-content {
+        flex-direction: column;
+    }
+    
+    .game-sidebar {
+        width: 100%;
+    }
+}

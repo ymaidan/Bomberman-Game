@@ -1,13 +1,48 @@
 // Map.js
 // Map & grid generation
 import { DOM } from '../../framework/index.js';
+import Chat from '../ui/Chat.js';
 
 export default class Map {
-    constructor(gameState) {
+    constructor(gameState, networkManager) {
         this.gameState = gameState;
+        this.networkManager = networkManager;
         this.players = [];
-        this.mapGrid = null; // Don't generate immediately
-        this.waitingForServerMap = true; // 🆕 ADD THIS FLAG
+        this.mapGrid = null;
+        this.waitingForServerMap = true;
+        
+        // Initialize chat component
+        this.chat = new Chat(this.networkManager);
+        
+        // Setup keyboard shortcuts
+        this.setupKeyboardShortcuts();
+    }
+    
+    // Setup keyboard shortcuts for chat
+    setupKeyboardShortcuts() {
+        document.addEventListener('keydown', (e) => {
+            // Toggle chat with 'T' key (when not typing)
+            if (e.key.toLowerCase() === 't' && !this.isTypingInInput()) {
+                e.preventDefault();
+                this.chat.toggleChat();
+            }
+            
+            // Close chat with 'Escape' key
+            if (e.key === 'Escape' && this.chat.isVisible) {
+                e.preventDefault();
+                this.chat.toggleChat();
+            }
+        });
+    }
+    
+    // Check if user is currently typing in an input field
+    isTypingInInput() {
+        const activeElement = document.activeElement;
+        return activeElement && (
+            activeElement.tagName === 'INPUT' || 
+            activeElement.tagName === 'TEXTAREA' || 
+            activeElement.contentEditable === 'true'
+        );
     }
 
     // Generate basic map grid
@@ -138,30 +173,26 @@ export default class Map {
         const state = this.gameState.getState();
         this.players = state.players || [];
         
-        // 🔄 IMPROVED server map prioritization
+        // Handle map loading
         if (!this.mapGrid) {
             if (window.gameData && window.gameData.mapGrid) {
                 console.log('🗺️ CLIENT: Using server-provided map from window.gameData');
                 this.mapGrid = window.gameData.mapGrid;
-                this.waitingForServerMap = false; // 🆕 Server map received
-                // Store in gameState for future renders
+                this.waitingForServerMap = false;
                 this.gameState.setState({ mapGrid: this.mapGrid });
             } else if (state.mapGrid) {
                 console.log('🗺️ CLIENT: Using mapGrid from gameState');
                 this.mapGrid = state.mapGrid;
-                this.waitingForServerMap = false; // 🆕 Server map received
+                this.waitingForServerMap = false;
             } else if (!this.waitingForServerMap) {
-                // Only generate fallback if we're not expecting server data
                 console.log('🗺️ CLIENT: Generating fallback map');
                 this.mapGrid = this.generateMap();
             } else {
-                // Show loading message while waiting for server map
                 console.log('🗺️ CLIENT: Waiting for server map...');
                 return this.renderLoadingMap();
             }
         }
         
-        // If still no map, show loading
         if (!this.mapGrid) {
             return this.renderLoadingMap();
         }
@@ -174,52 +205,64 @@ export default class Map {
         })));
         
         return DOM.createElement('div', { class: 'game-screen' }, [
+            // Game header
             DOM.createElement('div', { class: 'game-header' }, [
                 DOM.createElement('h1', {}, ['💣 BOMBERMAN DOM 💣']),
                 DOM.createElement('div', { class: 'game-info' }, [
-                    `Players: ${this.players.length}/4`
+                    `Players: ${this.players.length}/4`,
+                    DOM.createElement('div', { class: 'game-controls-hint' }, [
+                        'Press T to chat • Arrow keys to move • Space to bomb'
+                    ])
                 ])
             ]),
             
-            // Render the game map WITH players
-            DOM.createElement('div', { class: 'game-map' }, 
-                this.mapGrid.map((row, y) => 
-                    DOM.createElement('div', { class: 'map-row' }, 
-                        row.map((cell, x) => {
-                            const playerAtPosition = this.players.find(p => p.x === x && p.y === y);
-                            
-                            return DOM.createElement('div', { 
-                                class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
-                                'data-x': x,
-                                'data-y': y,
-                                style: 'position: relative;'
-                            }, [
-                                playerAtPosition ? 
-                                    this.createCharacterSprite(playerAtPosition) :
-                                    this.renderCellContent(cell)
-                            ])
-                        })
+            // Game content container
+            DOM.createElement('div', { class: 'game-content' }, [
+                // Game map
+                DOM.createElement('div', { class: 'game-map' }, 
+                    this.mapGrid.map((row, y) => 
+                        DOM.createElement('div', { class: 'map-row' }, 
+                            row.map((cell, x) => {
+                                const playerAtPosition = this.players.find(p => p.x === x && p.y === y);
+                                
+                                return DOM.createElement('div', { 
+                                    class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
+                                    'data-x': x,
+                                    'data-y': y,
+                                    style: 'position: relative;'
+                                }, [
+                                    playerAtPosition ? 
+                                        this.createCharacterSprite(playerAtPosition) :
+                                        this.renderCellContent(cell)
+                                ]);
+                            })
+                        )
                     )
-                )
-            ),
-            
-            // Player list
-            DOM.createElement('div', { class: 'players-list' }, [
-                DOM.createElement('h3', {}, ['Players:']),
-                ...this.players.map(player => 
-                    DOM.createElement('div', { 
-                        class: `player-info player-${player.playerNumber}`,
-                        style: `border-left: 4px solid var(--player-${player.playerNumber}-color, #ccc); padding-left: 8px; margin: 4px 0;`
-                    }, [
-                        DOM.createElement('div', { class: 'player-main-info' }, [
-                            `👤 ${player.nickname} (${player.character.name})`
-                        ]),
-                        DOM.createElement('div', { class: 'player-details' }, [
-                            `Position: (${player.x},${player.y}) | Facing: ${player.facing} | Lives: ${player.lives}`
-                        ])
+                ),
+                
+                // Side panel with player list
+                DOM.createElement('div', { class: 'game-sidebar' }, [
+                    DOM.createElement('div', { class: 'players-list' }, [
+                        DOM.createElement('h3', {}, ['Players:']),
+                        ...this.players.map(player => 
+                            DOM.createElement('div', { 
+                                class: `player-info player-${player.playerNumber}`,
+                                style: `border-left: 4px solid var(--player-${player.playerNumber}-color, #ccc); padding-left: 8px; margin: 4px 0;`
+                            }, [
+                                DOM.createElement('div', { class: 'player-main-info' }, [
+                                    `👤 ${player.nickname} (${player.character.name})`
+                                ]),
+                                DOM.createElement('div', { class: 'player-details' }, [
+                                    `Position: (${player.x},${player.y}) | Facing: ${player.facing} | Lives: ${player.lives}`
+                                ])
+                            ])
+                        )
                     ])
-                )
-            ])
+                ])
+            ]),
+            
+            // Chat component (overlay)
+            this.chat.render()
         ]);
     }
 
@@ -240,4 +283,4 @@ export default class Map {
             ])
         ]);
     }
-} 
+}

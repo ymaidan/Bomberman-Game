@@ -5,10 +5,10 @@ import Map from './src/game/Map.js';
 
 const gameState = new GameState();
 const lobby = new Lobby(gameState);
-const map = new Map(gameState);
 
 let currentPhase = 'lobby';
 let renderCount = 0;
+let map = null; // Initialize as null
 
 function renderCurrentView() {
     renderCount++;
@@ -18,6 +18,11 @@ function renderCurrentView() {
     if (currentPhase === 'playing') {
         console.log('🗺️ MAIN: Rendering MAP view');
         
+        // Initialize map with network manager if not already done
+        if (!map) {
+            map = new Map(gameState, lobby.networkManager);
+        }
+        
         // Set game data when transitioning to playing
         if (window.gameData) {
             console.log('🗺️ MAIN: Processing gameData:', window.gameData);
@@ -26,12 +31,9 @@ function renderCurrentView() {
             gameState.setState({
                 gamePhase: 'playing',
                 players: window.gameData.players || [],
-                mapGrid: window.gameData.mapGrid,  // 🔧 STORE MAP DIRECTLY
+                mapGrid: window.gameData.mapGrid,
                 gameData: window.gameData
             });
-            
-            // 🔧 DON'T clear immediately - let Map component access it first
-            // Map component will clear it after using
         }
         
         currentComponent = map;
@@ -45,7 +47,7 @@ function renderCurrentView() {
 
 // Simple phase change function
 window.changePhase = (newPhase) => {
-    if (newPhase !== currentPhase) {  // Only change if different
+    if (newPhase !== currentPhase) {
         console.log('🔄 MAIN: Phase change:', currentPhase, '→', newPhase);
         currentPhase = newPhase;
         renderCurrentView();
@@ -54,7 +56,6 @@ window.changePhase = (newPhase) => {
 
 // Lobby only triggers renders, no gameState involvement
 lobby.onUpdate = () => {
-    // Only render if we're still in lobby phase
     if (currentPhase === 'lobby') {
         renderCurrentView();
     }

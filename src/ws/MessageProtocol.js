@@ -22,7 +22,11 @@ export default class MessageProtocol {
             BOMB_PLACED: 'BOMB_PLACED',
             BOMB_EXPLODED: 'BOMB_EXPLODED',
             POWERUP_COLLECT: 'POWERUP_COLLECT',
+            
+           // chat messages
             CHAT_MESSAGE: 'CHAT_MESSAGE',
+            CHAT_HISTORY: 'CHAT_HISTORY',
+            CHAT_ERROR: 'CHAT_ERROR',
 
             // state sync
             ROOM_STATE: 'ROOM_STATE',
@@ -33,5 +37,14 @@ export default class MessageProtocol {
         }
     }
     
-    // Message creation methods will be added in later tasks
+    createChatMessage(message, roomId) {
+        return {
+            type: this.MESSAGE_TYPES.CHAT_MESSAGE,
+            data: {
+                message: message.trim(),
+                roomId: roomId,
+                timestamp: Date.now()
+            }
+        }
+    }
 } 
