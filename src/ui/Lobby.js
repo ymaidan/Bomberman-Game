@@ -1,6 +1,6 @@
 // src/ui/Lobby.js
-import { DOM, Store, Router } from '../../art-resources/framework/index.js';
-import { StateError, DOMError } from '../../art-resources/framework/core/errors.js';
+import { DOM, Store, Router } from '../../framework/index.js';
+import { StateError, DOMError } from '../../framework/core/errors.js';
 import NetworkManager from '../ws/NetworkManager.js';
 
 export default class Lobby {
