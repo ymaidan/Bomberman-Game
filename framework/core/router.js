@@ -11,8 +11,14 @@ class Router {
         // Initialize current route
         this.handleRoute();
 
-        // Handle browser back/forward buttons
-        window.addEventListener('popstate', () => this.handleRoute());
+        // Handle browser back/forward buttons without addEventListener
+        const prevOnPopState = window.onpopstate;
+        window.onpopstate = (ev) => {
+            if (typeof prevOnPopState === 'function') {
+                try { prevOnPopState.call(window, ev); } catch (err) { console.error(err); }
+            }
+            this.handleRoute();
+        };
     }
 
     addRoute(path, component) {
@@ -84,4 +90,4 @@ class Router {
     }
 }
 
-export default Router; 
+export default Router;

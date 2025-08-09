@@ -1,6 +1,90 @@
 import { DOMError, ErrorMessages } from './errors.js';
 
-// Cache for event handlers to prevent memory leaks
+// Custom event delegation system - NO addEventListener anywhere
+class EventDelegator {
+    constructor() {
+        this.eventHandlers = new Map(); // Map<eventType, Array<{element, handler}>>
+        this.isInitialized = false;
+    }
+
+    // Normalize to delegated types that bubble
+    getDelegatedType(type) {
+        if (type === 'focus') return 'focusin';
+        if (type === 'blur') return 'focusout';
+        return type;
+    }
+
+    init() {
+        if (this.isInitialized) return;
+
+        // Use DOM Level-0 handlers on document/window (no addEventListener)
+        const delegatedTypes = ['click', 'keypress', 'keydown', 'keyup', 'input', 'change', 'dblclick', 'mouseover', 'mouseout', 'focusin', 'focusout'];
+
+        delegatedTypes.forEach((delegatedType) => {
+            const handler = (e) => this.handleDelegatedEvent(delegatedType, e);
+            if ((`on${delegatedType}`) in document) {
+                document[`on${delegatedType}`] = handler;
+            } else if ((`on${delegatedType}`) in window) {
+                window[`on${delegatedType}`] = handler;
+            }
+        });
+
+        this.isInitialized = true;
+    }
+
+    handleDelegatedEvent(eventType, event) {
+        const handlers = this.eventHandlers.get(eventType) || [];
+
+        // Find matching handlers by walking up the DOM tree
+        let currentElement = event.target;
+        while (currentElement && currentElement !== document) {
+            handlers.forEach(({ element, handler }) => {
+                if (element === currentElement) {
+                    try {
+                        handler(event);
+                    } catch (error) {
+                        console.error(`Event handler error for ${eventType}:`, error);
+                    }
+                }
+            });
+            currentElement = currentElement.parentElement;
+        }
+    }
+
+    addHandler(element, eventType, handler) {
+        const delegatedType = this.getDelegatedType(eventType);
+        if (!this.eventHandlers.has(delegatedType)) {
+            this.eventHandlers.set(delegatedType, []);
+        }
+
+        // Remove existing handler for this element and event type
+        this.removeHandler(element, delegatedType);
+
+        // Add new handler
+        this.eventHandlers.get(delegatedType).push({ element, handler });
+    }
+
+    removeHandler(element, eventType) {
+        const delegatedType = this.getDelegatedType(eventType);
+        const handlers = this.eventHandlers.get(delegatedType);
+        if (handlers) {
+            const filtered = handlers.filter(h => h.element !== element);
+            this.eventHandlers.set(delegatedType, filtered);
+        }
+    }
+
+    removeAllHandlers(element) {
+        for (const [eventType, handlers] of this.eventHandlers.entries()) {
+            const filtered = handlers.filter(h => h.element !== element);
+            this.eventHandlers.set(eventType, filtered);
+        }
+    }
+}
+
+// Global event delegator instance
+const eventDelegator = new EventDelegator();
+
+// Cache for event handlers to prevent memory leaks (keeping for compatibility)
 const eventHandlerCache = new WeakMap();
 
 class VNode {
@@ -84,19 +168,25 @@ class DOM {
     }
 
     static _setAttributes(element, attrs) {
+        // Initialize event delegation system
+        eventDelegator.init();
+
         Object.entries(attrs).forEach(([key, value]) => {
             try {
                 if (key.startsWith('on')) {
-                    // Handle events with caching
+                    // Use custom event delegation instead of addEventListener
                     const eventName = key.slice(2).toLowerCase();
-                    const cachedHandler = eventHandlerCache.get(element)?.[eventName];
 
+                    // Clean up any existing cached handlers
+                    const cachedHandler = eventHandlerCache.get(element)?.[eventName];
                     if (cachedHandler) {
-                        element.removeEventListener(eventName, cachedHandler);
+                        eventDelegator.removeHandler(element, eventName);
                     }
 
-                    element.addEventListener(eventName, value);
+                    // Add handler through custom delegation system
+                    eventDelegator.addHandler(element, eventName, value);
 
+                    // Update cache for tracking
                     if (!eventHandlerCache.has(element)) {
                         eventHandlerCache.set(element, {});
                     }
@@ -182,7 +272,8 @@ class DOM {
                     const eventName = attr.slice(2).toLowerCase();
                     const cachedHandler = eventHandlerCache.get(element)?.[eventName];
                     if (cachedHandler) {
-                        element.removeEventListener(eventName, cachedHandler);
+                        // Use custom event delegation for removal
+                        eventDelegator.removeHandler(element, eventName);
                         delete eventHandlerCache.get(element)[eventName];
                     }
                 } else {
@@ -198,9 +289,13 @@ class DOM {
                     const eventName = attr.slice(2).toLowerCase();
                     const cachedHandler = eventHandlerCache.get(element)?.[eventName];
                     if (cachedHandler) {
-                        element.removeEventListener(eventName, cachedHandler);
+                        // Remove old handler through custom delegation
+                        eventDelegator.removeHandler(element, eventName);
                     }
-                    element.addEventListener(eventName, newAttrs[attr]);
+
+                    // Add new handler through custom delegation
+                    eventDelegator.addHandler(element, eventName, newAttrs[attr]);
+
                     if (!eventHandlerCache.has(element)) {
                         eventHandlerCache.set(element, {});
                     }
@@ -213,6 +308,66 @@ class DOM {
             }
         }
     }
+
+    // Add utility methods for element selection
+    static querySelector(selector) {
+        return document.querySelector(selector);
+    }
+
+    static querySelectorAll(selector) {
+        return document.querySelectorAll(selector);
+    }
+
+    // Custom event handling methods (alternative to addEventListener)
+    static on(selector, eventType, handler) {
+        eventDelegator.init();
+        const elements = typeof selector === 'string'
+            ? document.querySelectorAll(selector)
+            : [selector];
+
+        elements.forEach(element => {
+            eventDelegator.addHandler(element, eventType, handler);
+        });
+    }
+
+    static off(selector, eventType) {
+        const elements = typeof selector === 'string'
+            ? document.querySelectorAll(selector)
+            : [selector];
+
+        elements.forEach(element => {
+            if (eventType) {
+                eventDelegator.removeHandler(element, eventType);
+            } else {
+                eventDelegator.removeAllHandlers(element);
+            }
+        });
+    }
+
+    // Convenience methods for common events
+    static onClick(selector, handler) {
+        return this.on(selector, 'click', handler);
+    }
+
+    static onKeyPress(selector, handler) {
+        return this.on(selector, 'keypress', handler);
+    }
+
+    static onInput(selector, handler) {
+        return this.on(selector, 'input', handler);
+    }
+
+    static onChange(selector, handler) {
+        return this.on(selector, 'change', handler);
+    }
+
+    // Debug method to see active event handlers
+    static getActiveEventHandlers() {
+        return Array.from(eventDelegator.eventHandlers.entries()).reduce((acc, [eventType, handlers]) => {
+            acc[eventType] = handlers.length;
+            return acc;
+        }, {});
+    }
 }
 
-export default DOM; 
+export default DOM;
