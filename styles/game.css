@@ -1017,95 +1017,196 @@ TODO: Add retro game board styles here
     to { transform: rotate(360deg); }
 }
 
-/* Chat Container */
-.chat-container {
+/* ==========================================
+   RETRO CHAT SYSTEM - RESPONSIVE & TRANSPARENT
+   ========================================== */
+
+/* Chat Toggle Button - Retro Pixel Style */
+.chat-toggle-btn {
     position: fixed;
     bottom: 20px;
     right: 20px;
-    width: 350px;
-    background: rgba(0, 0, 0, 0.9);
-    border: 2px solid #333;
-    border-radius: 10px;
-    color: white;
-    font-family: Arial, sans-serif;
+    z-index: 1001;
+    
+    /* Retro button styling */
+    padding: 12px 16px;
+    font-size: 18px;
+    font-weight: bold;
+    font-family: 'Courier New', monospace;
+    border: 4px solid #000;
+    border-style: outset;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    image-rendering: pixelated;
+    
+    /* Green theme with transparency */
+    background: rgba(0, 170, 0, 0.9);
+    color: #fff;
+    box-shadow: 
+        inset -2px -2px 0 rgba(0, 102, 0, 0.9),
+        inset 2px 2px 0 rgba(136, 255, 136, 0.9),
+        4px 4px 0 rgba(0, 0, 0, 0.8);
+    
+    /* Smooth transitions */
+    transition: all 0.2s ease;
+    backdrop-filter: blur(2px);
+}
+
+.chat-toggle-btn:hover {
+    background: rgba(0, 204, 0, 0.95);
+    transform: translate(1px, 1px);
+    box-shadow: 
+        inset -2px -2px 0 rgba(0, 102, 0, 0.9),
+        inset 2px 2px 0 rgba(136, 255, 136, 0.9),
+        3px 3px 0 rgba(0, 0, 0, 0.8);
+}
+
+.chat-toggle-btn:active {
+    border-style: inset;
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 rgba(0, 102, 0, 0.9);
+}
+
+/* Chat Container - Much More Transparent */
+.chat-container {
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    width: 380px;
+    max-width: calc(100vw - 40px);
     z-index: 1000;
+    font-family: 'Courier New', monospace;
+    image-rendering: pixelated;
+    
+    /* Much more transparent - can see through it */
+    background: rgba(51, 51, 51, 0.4); /* Reduced from 0.85 to 0.4 */
+    border: 6px solid rgba(255, 255, 255, 0.6); /* Reduced from 0.9 to 0.6 */
+    border-style: outset;
+    box-shadow: 
+        inset -4px -4px 0 rgba(102, 102, 102, 0.4), /* Reduced opacity */
+        inset 4px 4px 0 rgba(153, 153, 153, 0.4),
+        6px 6px 0 rgba(0, 0, 0, 0.3); /* Reduced from 0.7 to 0.3 */
+    position: relative;
+    
+    /* Enhanced glass effect */
+    backdrop-filter: blur(3px); /* Reduced blur */
     transition: all 0.3s ease;
 }
 
-.chat-container.hidden {
-    width: auto;
-    height: auto;
+.chat-container::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    right: -6px;
+    bottom: -6px;
+    background: linear-gradient(135deg, 
+        rgba(153, 153, 153, 0.1) 0%, /* Much more transparent */
+        rgba(51, 51, 51, 0.1) 50%, 
+        rgba(102, 102, 102, 0.1) 100%);
+    z-index: -1;
+    border-radius: 4px;
 }
 
-.chat-container.minimized {
-    height: 50px;
-    overflow: hidden;
-}
-
-/* Chat Header */
+/* Chat Header - More Transparent */
 .chat-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 8px 8px 0 0;
-    border-bottom: 1px solid #444;
+    padding: 12px 16px;
+    background: rgba(0, 170, 0, 0.6); /* Reduced from 0.9 to 0.6 */
+    color: #fff;
+    border-bottom: 4px solid rgba(0, 0, 0, 0.4); /* Reduced from 0.7 to 0.4 */
+    border-bottom-style: inset;
+    backdrop-filter: blur(2px); /* Reduced blur */
 }
 
 .chat-title {
     font-weight: bold;
     font-size: 14px;
+    text-shadow: 
+        2px 2px 0 rgba(0, 0, 0, 0.9),
+        3px 3px 0 rgba(0, 0, 0, 0.6); /* Stronger shadow */
+    letter-spacing: 1px;
+    text-transform: uppercase;
 }
 
 .chat-controls {
     display: flex;
-    gap: 5px;
+    gap: 8px;
 }
 
 .chat-minimize-btn,
 .chat-close-btn {
-    background: none;
-    border: none;
-    color: white;
+    background: rgba(0, 0, 0, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-style: outset;
+    color: #fff;
     cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 3px;
+    padding: 4px 8px;
     font-size: 12px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+    transition: all 0.1s ease;
 }
 
 .chat-minimize-btn:hover,
 .chat-close-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
 }
 
-/* Chat Messages */
+.chat-minimize-btn:active,
+.chat-close-btn:active {
+    border-style: inset;
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+/* Chat Messages Area - Much More Transparent */
 .chat-messages {
-    height: 200px;
+    height: 220px;
     overflow-y: auto;
-    padding: 10px;
+    padding: 12px;
+    background: rgba(34, 34, 34, 0.3); /* Reduced from 0.8 to 0.3 */
+    border-bottom: 4px solid rgba(0, 0, 0, 0.3); /* Reduced opacity */
+    border-bottom-style: inset;
+    backdrop-filter: blur(1px); /* Much less blur */
+    
+    /* Custom scrollbar - more transparent */
     scrollbar-width: thin;
-    scrollbar-color: #666 transparent;
+    scrollbar-color: rgba(102, 102, 102, 0.5) rgba(51, 51, 51, 0.3);
 }
 
 .chat-messages::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
 }
 
 .chat-messages::-webkit-scrollbar-track {
-    background: transparent;
+    background: rgba(51, 51, 51, 0.3); /* More transparent */
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-style: inset;
 }
 
 .chat-messages::-webkit-scrollbar-thumb {
-    background: #666;
-    border-radius: 3px;
+    background: rgba(102, 102, 102, 0.5); /* More transparent */
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    border-style: outset;
 }
 
-/* Chat Message Styles */
+/* Chat Messages - More Transparent */
 .chat-message {
     margin-bottom: 8px;
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.4;
+    color: rgba(255, 255, 255, 0.95);
+    background: rgba(0, 0, 0, 0.1); /* Much more transparent */
+    padding: 4px 8px;
+    border-radius: 2px;
+    border-left: 3px solid rgba(0, 170, 0, 0.4); /* More transparent */
 }
 
 .player-message .message-header {
@@ -1115,193 +1216,269 @@ TODO: Add retro game board styles here
     margin-bottom: 2px;
 }
 
+/* Enhanced Text Shadows for Better Readability */
 .player-name {
     font-weight: bold;
-    font-size: 12px;
+    font-size: 11px;
+    text-shadow: 
+        1px 1px 0 rgba(0, 0, 0, 0.9),
+        2px 2px 0 rgba(0, 0, 0, 0.7); /* Stronger shadow */
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .message-time {
     font-size: 10px;
-    color: #aaa;
+    color: rgba(136, 136, 136, 0.8);
+    font-family: 'Courier New', monospace;
 }
 
 .message-text {
     padding-left: 4px;
     word-wrap: break-word;
+    color: rgba(255, 255, 255, 0.95);
+    text-shadow: 
+        1px 1px 0 rgba(0, 0, 0, 0.8),
+        2px 2px 0 rgba(0, 0, 0, 0.5); /* Stronger shadow for readability */
 }
 
-/* System Messages */
+/* System Messages - More Transparent Backgrounds */
 .system-message {
     font-style: italic;
-    color: #bbb;
-    font-size: 12px;
+    color: rgba(255, 255, 0, 0.95);
+    font-size: 11px;
     text-align: center;
-    padding: 2px 0;
+    padding: 4px 0;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.9); /* Stronger text shadow for readability */
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 0, 0.05); /* Much more transparent */
+    border-left: 3px solid rgba(255, 255, 0, 0.4);
 }
 
-.system-message.system {
-    color: #4ECDC4;
+.system-message.system { 
+    color: rgba(0, 255, 255, 0.95); 
+    border-left-color: rgba(0, 255, 255, 0.4);
+    background: rgba(0, 255, 255, 0.05);
+}
+.system-message.join { 
+    color: rgba(0, 255, 0, 0.95); 
+    border-left-color: rgba(0, 255, 0, 0.4);
+    background: rgba(0, 255, 0, 0.05);
+}
+.system-message.leave { 
+    color: rgba(255, 102, 0, 0.95); 
+    border-left-color: rgba(255, 102, 0, 0.4);
+    background: rgba(255, 102, 0, 0.05);
+}
+.system-message.game { 
+    color: rgba(255, 255, 0, 0.98); 
+    font-weight: bold; 
+    border-left-color: rgba(255, 255, 0, 0.6);
+    background: rgba(255, 255, 0, 0.08);
+}
+.system-message.error { 
+    color: rgba(255, 0, 0, 0.95); 
+    border-left-color: rgba(255, 0, 0, 0.4);
+    background: rgba(255, 0, 0, 0.05);
 }
 
-.system-message.join {
-    color: #90EE90;
-}
-
-.system-message.leave {
-    color: #FFA07A;
-}
-
-.system-message.game {
-    color: #FFD700;
-    font-weight: bold;
-}
-
-.system-message.error {
-    color: #FF6B6B;
-}
-
-/* Chat Input */
+/* Chat Input Area - More Transparent */
 .chat-input-container {
     display: flex;
-    padding: 10px;
+    padding: 12px;
     gap: 8px;
-    border-top: 1px solid #444;
+    background: rgba(68, 68, 68, 0.4); /* Reduced from 0.8 to 0.4 */
+    backdrop-filter: blur(1px); /* Less blur */
 }
 
+/* Chat Input - Keep readable but allow background to show */
 .chat-input {
     flex: 1;
-    padding: 8px;
-    border: 1px solid #555;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
+    padding: 8px 12px;
     font-size: 13px;
-}
-
-.chat-input::placeholder {
-    color: #aaa;
+    font-family: 'Courier New', monospace;
+    border: 4px solid rgba(0, 0, 0, 0.5); /* More transparent border */
+    border-style: inset;
+    background: rgba(255, 255, 255, 0.8); /* Slightly more transparent */
+    color: #000;
+    box-shadow: inset 2px 2px 0 rgba(204, 204, 204, 0.6);
+    transition: all 0.2s ease;
 }
 
 .chat-input:focus {
     outline: none;
-    border-color: #4ECDC4;
+    border-color: rgba(255, 255, 0, 0.8);
+    box-shadow: inset 2px 2px 0 rgba(204, 204, 204, 0.6), 0 0 0 2px rgba(255, 255, 0, 0.6);
+    background: rgba(255, 255, 255, 0.9); /* Slightly less transparent when focused */
 }
 
+.chat-input::placeholder {
+    color: rgba(102, 102, 102, 0.8);
+    font-style: italic;
+}
+
+/* Chat Send Button - Enhanced */
 .chat-send-btn {
-    padding: 8px 12px;
-    border: none;
-    border-radius: 4px;
-    background: #4ECDC4;
-    color: white;
-    cursor: pointer;
+    padding: 8px 16px;
     font-size: 14px;
+    font-weight: bold;
+    font-family: 'Courier New', monospace;
+    border: 4px solid rgba(0, 0, 0, 0.7);
+    border-style: outset;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    image-rendering: pixelated;
+    transition: all 0.1s ease;
+    
+    background: rgba(0, 170, 0, 0.9);
+    color: #fff;
+    box-shadow: 
+        inset -2px -2px 0 rgba(0, 102, 0, 0.8),
+        inset 2px 2px 0 rgba(136, 255, 136, 0.8),
+        2px 2px 0 rgba(0, 0, 0, 0.6);
 }
 
 .chat-send-btn:hover:not(:disabled) {
-    background: #45B7D1;
+    background: rgba(0, 204, 0, 0.95);
+    transform: translate(1px, 1px);
+    box-shadow: 
+        inset -2px -2px 0 rgba(0, 102, 0, 0.8),
+        inset 2px 2px 0 rgba(136, 255, 136, 0.8),
+        1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+.chat-send-btn:active:not(:disabled) {
+    border-style: inset;
+    transform: translate(2px, 2px);
+    box-shadow: inset 2px 2px 0 rgba(0, 102, 0, 0.8);
 }
 
 .chat-send-btn:disabled {
-    background: #666;
+    background: rgba(102, 102, 102, 0.7);
+    color: rgba(51, 51, 51, 0.8);
+    border-color: rgba(51, 51, 51, 0.6);
+    border-style: inset;
     cursor: not-allowed;
+    box-shadow: inset 2px 2px 0 rgba(51, 51, 51, 0.6);
 }
 
-/* Chat Toggle Button */
-.chat-toggle-btn {
-    position: relative;
-    padding: 10px 15px;
-    border: 2px solid #333;
-    border-radius: 25px;
-    background: rgba(0, 0, 0, 0.8);
-    color: white;
-    cursor: pointer;
-    font-size: 18px;
-    transition: all 0.3s ease;
+/* Minimized Chat */
+.chat-container.minimized {
+    height: auto;
 }
 
-.chat-toggle-btn:hover,
-.chat-toggle-btn.active {
-    background: #4ECDC4;
-    border-color: #4ECDC4;
+.minimized-unread {
+    padding: 8px 12px;
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255, 255, 0, 0.95);
+    background: rgba(255, 255, 0, 0.2);
+    border-top: 2px solid rgba(255, 255, 0, 0.6);
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    backdrop-filter: blur(2px);
 }
 
+/* Unread Badge on Toggle Button */
 .unread-badge {
     position: absolute;
-    top: -5px;
-    right: -5px;
-    background: #FF6B6B;
-    color: white;
-    border-radius: 50%;
+    top: -8px;
+    right: -8px;
+    background: rgba(255, 0, 0, 0.9);
+    color: #fff;
+    border: 2px solid rgba(0, 0, 0, 0.7);
+    border-style: outset;
     padding: 2px 6px;
     font-size: 10px;
     font-weight: bold;
     min-width: 16px;
     text-align: center;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+    font-family: 'Courier New', monospace;
+    backdrop-filter: blur(2px);
 }
 
-/* Minimized State */
-.minimized-unread {
-    padding: 5px 10px;
-    text-align: center;
-    font-size: 11px;
-    color: #FFD700;
-    background: rgba(255, 215, 0, 0.1);
-    border-radius: 0 0 8px 8px;
+/* Fade chat when not in use */
+.chat-container:not(:hover) {
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
 }
 
-/* Typing Indicator */
-.typing-indicator {
-    font-style: italic;
-    color: #aaa;
-    font-size: 11px;
-    padding: 2px 0;
+.chat-container:hover {
+    opacity: 1;
+    transition: opacity 0.3s ease;
 }
 
-/* Game Layout Adjustments */
-.game-content {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-}
-
-.game-map {
-    flex: 1;
-}
-
-.game-sidebar {
-    width: 300px;
-    background: rgba(0, 0, 0, 0.1);
-    padding: 15px;
-    border-radius: 8px;
-}
-
-.game-controls-hint {
-    font-size: 12px;
-    color: #aaa;
-    margin-top: 5px;
-}
-
-/* Player Colors */
-:root {
-    --player-1-color: #FF6B6B;
-    --player-2-color: #4ECDC4;
-    --player-3-color: #45B7D1;
-    --player-4-color: #FFA07A;
+/* But keep it visible when typing */
+.chat-container:has(.chat-input:focus) {
+    opacity: 1;
 }
 
 /* Responsive Design */
 @media (max-width: 768px) {
     .chat-container {
-        width: 280px;
+        width: 320px;
+        max-width: calc(100vw - 20px);
+        bottom: 70px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+    }
+    
+    .chat-toggle-btn {
         bottom: 10px;
         right: 10px;
+        padding: 10px 12px;
+        font-size: 16px;
     }
     
-    .game-content {
-        flex-direction: column;
+    .chat-messages {
+        height: 180px;
     }
     
-    .game-sidebar {
-        width: 100%;
+    .chat-input {
+        font-size: 12px;
+    }
+    
+    .chat-send-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .chat-container {
+        bottom: 60px;
+        right: 5px;
+        left: 5px;
+    }
+    
+    .chat-toggle-btn {
+        bottom: 5px;
+        right: 5px;
+        padding: 8px 10px;
+        font-size: 14px;
+    }
+    
+    .chat-messages {
+        height: 150px;
+        padding: 8px;
+    }
+    
+    .chat-input-container {
+        padding: 8px;
+        gap: 6px;
+    }
+    
+    .chat-header {
+        padding: 8px 12px;
+    }
+    
+    .chat-title {
+        font-size: 12px;
     }
 }

@@ -43,10 +43,12 @@ export default class Chat {
     
     // Setup keyboard shortcuts
     setupKeyboardShortcuts() {
-        document.addEventListener('keydown', (e) => {
+        // Use your framework's event handling instead of regular addEventListener
+        DOM.on(document, 'keydown', (e) => {
             // Toggle chat with 'T' key (when not typing in input)
             if (e.key.toLowerCase() === 't' && !this.isTypingInInput()) {
                 e.preventDefault();
+                console.log('T key pressed - toggling chat');
                 this.toggleChat();
             }
             
@@ -56,6 +58,7 @@ export default class Chat {
                 this.toggleChat();
             }
         });
+        console.log('🔧 Chat keyboard shortcuts set up using framework');
     }
     
     // Check if user is currently typing in an input field
@@ -424,43 +427,34 @@ export default class Chat {
     
     // Render chat input
     renderChatInput() {
-        const currentState = this.chatStore.getState();
-        
-        return DOM.createElement('div', { 
-            class: 'chat-input-container',
-            style: 'display: flex; padding: 10px; gap: 8px; border-top: 1px solid #444;'
-        }, [
+        return DOM.createElement('div', { class: 'chat-input-container' }, [
             DOM.createElement('input', {
                 type: 'text',
                 class: 'chat-input',
-                placeholder: 'Type your message and press Enter...',
+                placeholder: 'Type message and press Enter...',
                 maxlength: '200',
-                style: 'flex: 1; padding: 8px; border: 1px solid #555; border-radius: 4px; background: rgba(255, 255, 255, 0.1); color: white; font-size: 13px;',
                 onkeypress: (e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
                         const message = e.target.value.trim();
-                        console.log('🧪 CHAT: Enter pressed with message:', message);
                         if (message) {
                             this.sendMessageDirect(message);
-                            e.target.value = ''; // Clear input
+                            e.target.value = '';
                         }
                     }
                 }
             }),
             DOM.createElement('button', {
                 class: 'chat-send-btn',
-                style: 'padding: 8px 12px; border: none; border-radius: 4px; background: #4ECDC4; color: white; cursor: pointer; font-size: 14px;',
                 onclick: () => {
                     const input = document.querySelector('.chat-input');
                     const message = input.value.trim();
-                    console.log('🧪 CHAT: Send button clicked with message:', message);
                     if (message) {
                         this.sendMessageDirect(message);
-                        input.value = ''; // Clear input
+                        input.value = '';
                     }
                 }
-            }, ['📤'])
+            }, ['Send'])
         ]);
     }
     
@@ -470,18 +464,11 @@ export default class Chat {
         
         return DOM.createElement('button', {
             class: 'chat-toggle-btn',
-            style: 'position: fixed; bottom: 20px; right: 20px; z-index: 1001; background: #4ECDC4; color: white; border: none; border-radius: 50%; width: 60px; height: 60px; font-size: 20px; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.3);',
-            onclick: () => {
-                console.log('🔘 CHAT: Toggle button clicked!');
-                this.toggleChat();
-            },
+            onclick: () => this.toggleChat(),
             title: 'Toggle Chat (Press T)'
         }, [
             '💬',
-            unreadCount > 0 ? DOM.createElement('span', { 
-                class: 'unread-badge',
-                style: 'position: absolute; top: -5px; right: -5px; background: #FF6B6B; color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; min-width: 16px; text-align: center;'
-            }, [
+            unreadCount > 0 ? DOM.createElement('span', { class: 'unread-badge' }, [
                 unreadCount > 99 ? '99+' : unreadCount.toString()
             ]) : null
         ].filter(Boolean));
@@ -496,60 +483,32 @@ export default class Chat {
             return this.renderChatToggle();
         }
         
-        // Show full chat interface
+        // Show full chat interface with retro styling
         return DOM.createElement('div', { 
-            class: `chat-container ${this.isMinimized ? 'minimized' : 'expanded'}`,
-            style: 'position: fixed; bottom: 20px; right: 20px; width: 350px; background: rgba(0, 0, 0, 0.9); border: 2px solid #333; border-radius: 10px; color: white; z-index: 1000;'
+            class: `chat-container ${this.isMinimized ? 'minimized' : 'expanded'}`
         }, [
-            // Chat header with test button
-            DOM.createElement('div', { 
-                class: 'chat-header',
-                style: 'display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255, 255, 255, 0.1); border-radius: 8px 8px 0 0; border-bottom: 1px solid #444;'
-            }, [
-                DOM.createElement('div', { class: 'chat-title', style: 'font-weight: bold; font-size: 14px;' }, [
-                    `💬 Chat (${currentState.messages.length})`
-                ]),
-                DOM.createElement('div', { class: 'chat-controls', style: 'display: flex; gap: 5px;' }, [
-                    // 🆕 TEST REFRESH BUTTON
-                    DOM.createElement('button', {
-                        style: 'background: #4ECDC4; border: none; color: white; cursor: pointer; padding: 2px 6px; border-radius: 3px; font-size: 10px;',
-                        onclick: () => {
-                            console.log('🔄 TEST: Manual refresh clicked');
-                            this.forceRerender();
-                        },
-                        title: 'Refresh Chat'
-                    }, ['🔄']),
+            // Chat header
+            DOM.createElement('div', { class: 'chat-header' }, [
+                DOM.createElement('div', { class: 'chat-title' }, ['💬 Chat']),
+                DOM.createElement('div', { class: 'chat-controls' }, [
                     DOM.createElement('button', {
                         class: 'chat-minimize-btn',
-                        style: 'background: none; border: none; color: white; cursor: pointer; padding: 2px 6px; border-radius: 3px; font-size: 12px;',
-                        onclick: () => {
-                            console.log('🔄 CHAT: Minimize clicked');
-                            this.toggleMinimize();
-                        },
+                        onclick: () => this.toggleMinimize(),
                         title: this.isMinimized ? 'Expand Chat' : 'Minimize Chat'
-                    }, [this.isMinimized ? '📤' : '📥']),
+                    }, [this.isMinimized ? '▲' : '▼']),
                     DOM.createElement('button', {
                         class: 'chat-close-btn',
-                        style: 'background: none; border: none; color: white; cursor: pointer; padding: 2px 6px; border-radius: 3px; font-size: 12px;',
-                        onclick: () => {
-                            console.log('❌ CHAT: Close clicked');
-                            this.toggleChat();
-                        },
-                        title: 'Close Chat'
-                    }, ['❌'])
+                        onclick: () => this.toggleChat(),
+                        title: 'Close Chat (Press T)'
+                    }, ['✕'])
                 ])
             ]),
             
             // Chat messages (only show when not minimized)
             !this.isMinimized ? DOM.createElement('div', { 
-                class: 'chat-messages',
-                style: 'height: 200px; overflow-y: auto; padding: 10px;'
+                class: 'chat-messages'
             }, [
-                ...currentState.messages.map(message => this.renderMessage(message)),
-                // Show message count for debugging
-                DOM.createElement('div', {
-                    style: 'color: #666; font-size: 10px; text-align: center; margin-top: 5px;'
-                }, [`Total messages: ${currentState.messages.length}`])
+                ...currentState.messages.map(message => this.renderMessage(message))
             ]) : null,
             
             // Chat input (only show when not minimized)
@@ -557,8 +516,7 @@ export default class Chat {
             
             // Show unread count when minimized
             this.isMinimized && currentState.unreadCount > 0 ? DOM.createElement('div', { 
-                class: 'minimized-unread',
-                style: 'padding: 5px 10px; text-align: center; font-size: 11px; color: #FFD700; background: rgba(255, 215, 0, 0.1); border-radius: 0 0 8px 8px;'
+                class: 'minimized-unread'
             }, [
                 `${currentState.unreadCount} new message${currentState.unreadCount > 1 ? 's' : ''}`
             ]) : null
