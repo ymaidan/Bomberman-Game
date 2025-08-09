@@ -154,26 +154,44 @@ export default class NetworkManager {
     // Send chat message
 
     sendChatMessage(message) {
+        console.log('📤 NETWORK: sendChatMessage called with:', message);
+        console.log('📤 NETWORK: isConnected:', this.isConnected);
+        console.log('📤 NETWORK: roomId:', this.roomId);
+        console.log('📤 NETWORK: socket exists:', !!this.socket);
+        
         if (!this.isConnected || !this.roomId) {
-            console.error('❌ 3mo samy ... Not connected or no room joined')
-            return false
+            console.error('❌ NETWORK: Not connected or no room joined');
+            console.error('❌ NETWORK: isConnected:', this.isConnected);
+            console.error('❌ NETWORK: roomId:', this.roomId);
+            return false;
         }
 
         // Validate message
         if (!message || message.trim().length === 0) {
-            console.error('❌ Yoo .. You cannot send an empty message')
-            return false
+            console.error('❌ NETWORK: Empty message cannot be sent');
+            return false;
         }
 
-        console.log('📤 Sending chat message:', message)
-
-        this.socket.emit(this.messageTypes.CHAT_MESSAGE, {
-            message: message.trim(), // Trim whitespace
+        console.log('📤 NETWORK: Emitting CHAT_MESSAGE event...');
+        console.log('📤 NETWORK: Message type:', this.messageTypes.CHAT_MESSAGE);
+        console.log('📤 NETWORK: Message data:', {
+            message: message.trim(),
             roomId: this.roomId,
-        })
-        
-        return true
-        
+        });
+
+        try {
+            this.socket.emit(this.messageTypes.CHAT_MESSAGE, {
+                message: message.trim(),
+                roomId: this.roomId,
+            });
+            
+            console.log('✅ NETWORK: CHAT_MESSAGE event emitted successfully');
+            return true;
+            
+        } catch (error) {
+            console.error('💥 NETWORK: Error emitting chat message:', error);
+            return false;
+        }
     }
 
 

@@ -10,6 +10,12 @@ let currentPhase = 'lobby';
 let renderCount = 0;
 let map = null; // Initialize as null
 
+// 🆕 EXPOSE GLOBALS
+window.currentPhase = currentPhase;
+window.renderCount = renderCount;
+
+window.currentPhase = 'lobby';  // Add this line
+
 function renderCurrentView() {
     renderCount++;
     console.log(`🎯 MAIN: Render #${renderCount} for phase:`, currentPhase);
@@ -47,11 +53,10 @@ function renderCurrentView() {
 
 // Simple phase change function
 window.changePhase = (newPhase) => {
-    if (newPhase !== currentPhase) {
-        console.log('🔄 MAIN: Phase change:', currentPhase, '→', newPhase);
-        currentPhase = newPhase;
-        renderCurrentView();
-    }
+    console.log('�� MAIN: Phase change requested:', currentPhase, '→', newPhase);
+    currentPhase = newPhase;
+    window.currentPhase = currentPhase; // Keep global updated
+    renderCurrentView();
 };
 
 // Lobby only triggers renders, no gameState involvement
