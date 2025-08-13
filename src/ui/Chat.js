@@ -4,7 +4,7 @@ export default class Chat {
     constructor(networkManager, animationController = null) {
         this.networkManager = networkManager;
         this.animationController = animationController; // Reference to animation controller
-        this.isVisible = true;  // Start visible
+        this.isVisible = false;  // 🔧 CHANGED: Start hidden by default (was true)
         this.isMinimized = false;
         this.lastMessageCount = 0; // Track message count
         this.messageCheckInterval = null; // For polling
@@ -72,7 +72,7 @@ export default class Chat {
         );
     }
     
-    // Setup WebSocket chat handlers
+    // Setup WebSocket chat handlers with better unread counting
     setupChatHandlers() {
         console.log('🔧 CHAT: Setting up chat handlers');
         
@@ -107,12 +107,13 @@ export default class Chat {
                 this.scrollToBottom();
             }, 10);
             
-            // Increment unread count if chat is minimized
-            if (this.isMinimized) {
+            // 🔧 ENHANCED: Increment unread count if chat is hidden OR minimized
+            if (!this.isVisible || this.isMinimized) {
                 const currentState = this.chatStore.getState();
                 this.chatStore.setState({
                     unreadCount: currentState.unreadCount + 1
                 });
+                console.log('📬 CHAT: Incremented unread count to:', currentState.unreadCount + 1);
             }
         });
         
@@ -299,15 +300,19 @@ export default class Chat {
         }
     }
     
-    // Toggle chat visibility
+    // Enhanced toggle to clear unread count when opening
     toggleChat() {
         console.log('🗣️ CHAT: Toggle clicked! Current visibility:', this.isVisible);
         this.isVisible = !this.isVisible;
         console.log('🗣️ CHAT: New visibility:', this.isVisible);
         
-        if (this.isVisible && this.isMinimized) {
-            this.isMinimized = false;
+        // 🔧 ENHANCED: Clear unread count when opening chat
+        if (this.isVisible) {
             this.chatStore.setState({ unreadCount: 0 });
+            
+            if (this.isMinimized) {
+                this.isMinimized = false;
+            }
         }
         
         // Force re-render of the main app
@@ -476,16 +481,16 @@ export default class Chat {
         ]);
     }
     
-    // Render chat toggle button
+    // Render chat toggle button with enhanced notifications
     renderChatToggle() {
         const unreadCount = this.chatStore.getState().unreadCount;
         
         return DOM.createElement('button', {
-            class: 'chat-toggle-btn',
+            class: `chat-toggle-btn ${unreadCount > 0 ? 'has-unread' : ''}`,
             onclick: () => this.toggleChat(),
             onmouseover: () => this.handleChatMouseOver(),
             onmouseout: () => this.handleChatMouseOut(),
-            title: 'Toggle Chat (Press T)'
+            title: unreadCount > 0 ? `${unreadCount} new message${unreadCount > 1 ? 's' : ''} - Press T to open chat` : 'Open Chat (Press T)'
         }, [
             '💬',
             unreadCount > 0 ? DOM.createElement('span', { class: 'unread-badge' }, [
