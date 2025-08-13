@@ -9,12 +9,11 @@ const lobby = new Lobby(gameState);
 let currentPhase = 'lobby';
 let renderCount = 0;
 let map = null; // Initialize as null
+let gameDataInitialized = false; // Track if we've already set initial game data
 
 // 🆕 EXPOSE GLOBALS
 window.currentPhase = currentPhase;
 window.renderCount = renderCount;
-
-window.currentPhase = 'lobby';  // Add this line
 
 function renderCurrentView() {
     renderCount++;
@@ -27,11 +26,18 @@ function renderCurrentView() {
         // Initialize map with network manager if not already done
         if (!map) {
             map = new Map(gameState, lobby.networkManager);
+            
+            // Set up map update callback to trigger re-renders
+            map.onUpdate = () => {
+                if (currentPhase === 'playing') {
+                    renderCurrentView();
+                }
+            };
         }
         
-        // Set game data when transitioning to playing
-        if (window.gameData) {
-            console.log('🗺️ MAIN: Processing gameData:', window.gameData);
+        // Set game data when transitioning to playing (only once)
+        if (window.gameData && !gameDataInitialized) {
+            console.log('🗺️ MAIN: Processing initial gameData:', window.gameData);
             console.log('🗺️ MAIN: MapGrid present:', !!window.gameData.mapGrid);
             
             gameState.setState({
@@ -40,6 +46,9 @@ function renderCurrentView() {
                 mapGrid: window.gameData.mapGrid,
                 gameData: window.gameData
             });
+            
+            gameDataInitialized = true;
+            console.log('✅ MAIN: Initial game data set, further updates will come from movement controller');
         }
         
         currentComponent = map;
@@ -53,9 +62,15 @@ function renderCurrentView() {
 
 // Simple phase change function
 window.changePhase = (newPhase) => {
-    console.log('�� MAIN: Phase change requested:', currentPhase, '→', newPhase);
+    console.log('🔄 MAIN: Phase change requested:', currentPhase, '→', newPhase);
     currentPhase = newPhase;
     window.currentPhase = currentPhase; // Keep global updated
+    
+    // Reset game data initialization flag when changing phases
+    if (newPhase === 'lobby') {
+        gameDataInitialized = false;
+    }
+    
     renderCurrentView();
 };
 

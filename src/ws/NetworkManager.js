@@ -14,7 +14,7 @@ export default class NetworkManager {
     }
 
     // Connect to the server http://localhost:3000/
-    connect(serverUrl = 'http://localhost:3000/') {
+    connect(serverUrl = 'http://10.1.204.227:3000/') {
         return new Promise((resolve, reject) => {
             try {
                 this.socket = io(serverUrl);
@@ -109,6 +109,12 @@ export default class NetworkManager {
         this.socket.on(this.messageTypes.CHAT_ERROR, (data) => {
             console.error('❌ Chat error:', data)
             this.emit('chatError', data)
+        })
+
+        // Player movement events
+        this.socket.on(this.messageTypes.PLAYER_MOVE, (data) => {
+            console.log('🎮 Received player movement:', data)
+            this.emit('playerMove', data)
         })
 
     }

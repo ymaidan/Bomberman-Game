@@ -2,6 +2,8 @@
 // Map & grid generation
 import { DOM } from '../../framework/index.js';
 import Chat from '../ui/Chat.js';
+import MovementController from './MovementController.js';
+import AnimationController from '../ui/AnimationController.js';
 
 export default class Map {
     constructor(gameState, networkManager) {
@@ -11,11 +13,72 @@ export default class Map {
         this.mapGrid = null;
         this.waitingForServerMap = true;
         
-        // Initialize chat component
-        this.chat = new Chat(this.networkManager);
+        console.log('🗺️ MAP: Initializing Map component');
+        console.log('🗺️ MAP: GameState provided:', !!gameState);
+        console.log('🗺️ MAP: NetworkManager provided:', !!networkManager);
+        
+        // Initialize animation controller first
+        this.animationController = new AnimationController();
+        this.animationController.setAnimationSpeed(8); // 8ms = ultra fast, nearly instant movement
+        console.log('🎬 MAP: Animation controller initialized');
+        
+        // Initialize chat component with animation controller reference
+        this.chat = new Chat(this.networkManager, this.animationController);
+        console.log('🗺️ MAP: Chat component initialized with animation controller');
+        
+        // Set up animation render callback
+        this.animationController.setRenderCallback(() => {
+            this.renderWithoutStateUpdate();
+        });
+        
+        console.log('🎬 MAP: Animation controller initialized');
+        
+        // Initialize movement controller
+        try {
+            this.movementController = new MovementController(this.networkManager, this.gameState);
+            
+            // Set up movement update callback to handle animations instead of immediate re-renders
+            this.movementController.onMovementUpdate = (playerId, fromX, fromY, toX, toY) => {
+                console.log('🎮 MAP: Movement update received for animation', {playerId, fromX, fromY, toX, toY});
+                this.animationController.animatePlayerMovement(playerId, fromX, fromY, toX, toY);
+            };
+            
+            console.log('✅ MAP: Movement controller initialized successfully');
+        } catch (error) {
+            console.error('❌ MAP: Failed to initialize movement controller:', error);
+        }
         
         // Setup keyboard shortcuts
         this.setupKeyboardShortcuts();
+        
+        // Setup network listeners for movement
+        this.setupNetworkListeners();
+        
+        console.log('🗺️ MAP: Map component initialization complete');
+    }
+    
+    // Method to trigger re-render from external updates
+    triggerReRender() {
+        if (this.onUpdate) {
+            console.log('🎮 MAP: Triggering onUpdate callback');
+            this.onUpdate();
+        } else {
+            console.log('🎮 MAP: No onUpdate callback set, calling main render directly');
+            // Fallback: try to call the global render function
+            if (window.changePhase) {
+                // Force a re-render by changing to the same phase
+                window.changePhase(window.currentPhase);
+            }
+        }
+    }
+    
+    // Render without updating state (for animations)
+    renderWithoutStateUpdate() {
+        // This method is called by the animation controller at 60 FPS
+        // We need to trigger the main app's render function
+        if (this.onUpdate) {
+            this.onUpdate();
+        }
     }
     
     // Setup keyboard shortcuts for chat
@@ -33,6 +96,28 @@ export default class Map {
                 this.chat.toggleChat();
             }
         });
+    }
+    
+    // Setup network listeners for real-time movement updates
+    setupNetworkListeners() {
+        if (!this.networkManager) return;
+        
+        // Listen for player movement updates from server
+        this.movementController.setupNetworkListeners();
+        
+        // Enable movement when the game is in playing state
+        this.enableMovement();
+    }
+    
+    // Enable movement controller
+    enableMovement() {
+        console.log('🗺️ MAP: Enabling movement controller');
+        if (this.movementController) {
+            this.movementController.enableMovement(true);
+            console.log('✅ MAP: Movement controller enabled');
+        } else {
+            console.error('❌ MAP: Movement controller not found!');
+        }
     }
     
     // Check if user is currently typing in an input field
@@ -124,9 +209,12 @@ export default class Map {
 
 
 
-    // character sprite element
+    // character sprite element with direct animation support
     createCharacterSprite(player) {
-        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`
+        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
+        
+        // Don't apply animation transforms here - they're handled directly by AnimationController
+        let style = 'width: 100%; height: 100%; object-fit: contain; transition: none;';
 
         return DOM.createElement('div', {
             class: `player-sprite player-${player.playerNumber}`,
@@ -138,7 +226,7 @@ export default class Map {
                 src: spritePath,
                 alt: `${player.character.name} facing ${player.facing}`, 
                 class: 'character-image',
-                style: 'width: 100%; height: 100%; object-fit: contain;'
+                style: style
             }, []),
 
             DOM.createElement('div', {
@@ -146,7 +234,6 @@ export default class Map {
                 style: 'position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(0,0,0,0.7); color: white; padding: 2px 4px; border-radius: 3px; white-space: nowrap;'
             }, [player.nickname])
         ])
-
     }
 
     // Add this new method to your Map class (after createCharacterSprite method)
@@ -203,6 +290,11 @@ export default class Map {
             position: `(${p.x},${p.y})`, 
             facing: p.facing 
         })));
+        
+        // Start animation controller if not running
+        if (!this.animationController.isRunning) {
+            this.animationController.start();
+        }
         
         return DOM.createElement('div', { class: 'game-screen' }, [
             // Game header
@@ -282,5 +374,19 @@ export default class Map {
                 DOM.createElement('div', { class: 'loading-spinner' }, ['⏳'])
             ])
         ]);
+    }
+    
+    // Cleanup when component is destroyed
+    destroy() {
+        if (this.movementController) {
+            this.movementController.destroy();
+        }
+        
+        if (this.animationController) {
+            this.animationController.destroy();
+        }
+        
+        // Chat cleanup would go here if needed
+        console.log('🗑️ MAP: Map component destroyed');
     }
 }

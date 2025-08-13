@@ -223,6 +223,23 @@ class GameRoom {
         return false;
     }
 
+    // Check if a position is valid for movement
+    isValidPosition(x, y) {
+        // Check bounds
+        if (x < 0 || x >= 15 || y < 0 || y >= 13) {
+            return false;
+        }
+
+        // Check if we have a map grid
+        if (!this.mapGrid) {
+            return true; // If no map grid, allow movement
+        }
+
+        // Check if the cell is walkable
+        const cellType = this.mapGrid[y][x];
+        return cellType === 'empty'; // Only empty cells are walkable
+    }
+
     // Keep the old method for reference but rename it
     canStartGameIfAllReady() {
         return this.players.size >= 2 && Array.from(this.players.values()).every(player => player.isReady);

@@ -178,10 +178,29 @@ class SocketHandlers {
         const player = room.getPlayer(socket.id);
         if (!player) return;
 
-        const newX = data.x !== undefined ? Math.max(0, Math.min(12, data.x)) : player.x;
-        const newY = data.y !== undefined ? Math.max(0, Math.min(10, data.y)) : player.y;
+        // Correct map bounds: 15 cols (0-14), 13 rows (0-12)
+        const newX = data.x !== undefined ? Math.max(0, Math.min(14, data.x)) : player.x;
+        const newY = data.y !== undefined ? Math.max(0, Math.min(12, data.y)) : player.y;
         
+        // Check if the new position is valid (not into walls)
+        if (!room.isValidPosition(newX, newY)) {
+            console.log(`🚫 SERVER: Invalid move attempted by ${socket.id} to (${newX},${newY})`);
+            // Send back current position (no movement)
+            this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
+                playerId: socket.id,
+                x: player.x,
+                y: player.y,
+                facing: player.facing,
+                character: player.character,
+                timestamp: Date.now(),
+            });
+            return;
+        }
+        
+        // Valid move - update player position and facing
         room.updatePlayerFacing(socket.id, newX, newY);
+
+        console.log(`✅ SERVER: Player ${socket.id} moved to (${player.x},${player.y}) facing ${player.facing}`);
 
         this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
             playerId: socket.id,

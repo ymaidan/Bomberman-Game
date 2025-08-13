@@ -1,8 +1,9 @@
 import { DOM, Store } from '../../framework/index.js';
 
 export default class Chat {
-    constructor(networkManager) {
+    constructor(networkManager, animationController = null) {
         this.networkManager = networkManager;
+        this.animationController = animationController; // Reference to animation controller
         this.isVisible = true;  // Start visible
         this.isMinimized = false;
         this.lastMessageCount = 0; // Track message count
@@ -465,6 +466,8 @@ export default class Chat {
         return DOM.createElement('button', {
             class: 'chat-toggle-btn',
             onclick: () => this.toggleChat(),
+            onmouseover: () => this.handleChatMouseOver(),
+            onmouseout: () => this.handleChatMouseOut(),
             title: 'Toggle Chat (Press T)'
         }, [
             '💬',
@@ -485,7 +488,9 @@ export default class Chat {
         
         // Show full chat interface with retro styling
         return DOM.createElement('div', { 
-            class: `chat-container ${this.isMinimized ? 'minimized' : 'expanded'}`
+            class: `chat-container ${this.isMinimized ? 'minimized' : 'expanded'}`,
+            onmouseover: () => this.handleChatMouseOver(),
+            onmouseout: () => this.handleChatMouseOut()
         }, [
             // Chat header
             DOM.createElement('div', { class: 'chat-header' }, [
@@ -553,6 +558,22 @@ export default class Chat {
             clearInterval(this.messageCheckInterval);
             this.messageCheckInterval = null;
             console.log('🛑 CHAT: Stopped message polling');
+        }
+    }
+
+    // Handle mouse enter chat area
+    handleChatMouseOver() {
+        if (this.animationController) {
+            this.animationController.setHoveringChat(true);
+            console.log('🐭 CHAT: Mouse entered chat area - animations paused');
+        }
+    }
+
+    // Handle mouse leave chat area  
+    handleChatMouseOut() {
+        if (this.animationController) {
+            this.animationController.setHoveringChat(false);
+            console.log('🐭 CHAT: Mouse left chat area - animations resumed');
         }
     }
 }
