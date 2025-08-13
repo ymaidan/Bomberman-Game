@@ -342,49 +342,10 @@ export default class Chat {
     // Force re-render of main app
     forceRerender() {
         console.log('🔄 CHAT: Forcing rerender');
-        console.log('🔄 CHAT: Current messages count:', this.chatStore.getState().messages.length);
-        
-        // 🔧 FIX: Store current input state before re-render
-        const chatInput = document.querySelector('.chat-input');
-        let preservedValue = '';
-        let preservedCursor = 0;
-        let shouldRestoreFocus = false;
-        
-        if (chatInput) {
-            preservedValue = chatInput.value;
-            preservedCursor = chatInput.selectionStart;
-            shouldRestoreFocus = document.activeElement === chatInput;
-            
-            // Update store with current DOM value if different
-            const currentState = this.chatStore.getState();
-            if (preservedValue !== (currentState.currentMessage || '')) {
-                this.chatStore.setState({
-                    currentMessage: preservedValue
-                });
-            }
-        }
         
         // Trigger main app rerender by calling changePhase with current phase
         if (window.changePhase && window.currentPhase) {
-            console.log('🔄 CHAT: Calling window.changePhase with:', window.currentPhase);
             window.changePhase(window.currentPhase);
-            
-            // 🔧 FIX: Restore input state after re-render
-            setTimeout(() => {
-                const newChatInput = document.querySelector('.chat-input');
-                if (newChatInput && preservedValue) {
-                    newChatInput.value = preservedValue;
-                    if (shouldRestoreFocus) {
-                        newChatInput.focus();
-                        newChatInput.setSelectionRange(preservedCursor, preservedCursor);
-                        console.log('🎯 CHAT: Input state restored after re-render');
-                    }
-                }
-            }, 10);
-        } else {
-            console.warn('🔄 CHAT: window.changePhase or currentPhase not available');
-            console.warn('🔄 CHAT: changePhase:', !!window.changePhase);
-            console.warn('🔄 CHAT: currentPhase:', window.currentPhase);
         }
     }
     
@@ -459,7 +420,7 @@ export default class Chat {
         ]);
     }
     
-    // Render chat input - COMPLETE FIX
+    // 🔧 SIMPLE: Basic chat input without complex state management
     renderChatInput() {
         const currentState = this.chatStore.getState();
         
@@ -469,10 +430,8 @@ export default class Chat {
                 class: 'chat-input',
                 placeholder: 'Type message and press Enter...',
                 maxlength: '200',
-                value: currentState.currentMessage || '', // 🔧 FIX: Bind to store state
-                key: 'chat-input-key', // 🔧 FIX: Add key for framework optimization
+                value: currentState.currentMessage || '',
                 oninput: (e) => {
-                    // 🔧 FIX: Update store state as user types
                     this.chatStore.setState({
                         currentMessage: e.target.value
                     });
@@ -483,7 +442,6 @@ export default class Chat {
                         const message = e.target.value.trim();
                         if (message) {
                             this.sendMessageDirect(message);
-                            // Clear both DOM and store
                             e.target.value = '';
                             this.chatStore.setState({
                                 currentMessage: ''
@@ -492,21 +450,14 @@ export default class Chat {
                     }
                 },
                 onfocus: (e) => {
-                    // 🔧 FIX: Pause animations and re-renders when typing
                     if (this.animationController) {
                         this.animationController.setHoveringChat(true);
                     }
-                    // Store current focus for preservation
-                    this.inputHasFocus = true;
-                    console.log('🎯 CHAT: Input focused - animations paused');
                 },
                 onblur: (e) => {
-                    // 🔧 FIX: Resume animations when not typing
                     if (this.animationController) {
                         this.animationController.setHoveringChat(false);
                     }
-                    this.inputHasFocus = false;
-                    console.log('🎯 CHAT: Input blurred - animations resumed');
                 }
             }),
             DOM.createElement('button', {

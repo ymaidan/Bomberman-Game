@@ -19,7 +19,8 @@ export default class Map {
         
         // Initialize animation controller first
         this.animationController = new AnimationController();
-        this.animationController.setAnimationSpeed(8); // 8ms = ultra fast, nearly instant movement
+        // 🔧 REMOVE: Don't override speed, use default 150ms
+        // this.animationController.setAnimationSpeed(8);
         console.log('🎬 MAP: Animation controller initialized');
         
         // Initialize chat component with animation controller reference
@@ -33,7 +34,7 @@ export default class Map {
         
         console.log('🎬 MAP: Animation controller initialized');
         
-        // Initialize movement controller
+        // Initialize movement controller WITHOUT setting up its own listeners
         try {
             this.movementController = new MovementController(this.networkManager, this.gameState);
             
@@ -48,8 +49,8 @@ export default class Map {
             console.error('❌ MAP: Failed to initialize movement controller:', error);
         }
         
-        // Setup keyboard shortcuts
-        this.setupKeyboardShortcuts();
+        // 🔧 FIX: Setup ONE unified keyboard handler for ALL keys
+        this.setupUnifiedKeyboardHandler();
         
         // Setup network listeners for movement
         this.setupNetworkListeners();
@@ -81,21 +82,95 @@ export default class Map {
         }
     }
     
-    // Setup keyboard shortcuts for chat
-    setupKeyboardShortcuts() {
-        document.addEventListener('keydown', (e) => {
-            // Toggle chat with 'T' key (when not typing)
-            if (e.key.toLowerCase() === 't' && !this.isTypingInInput()) {
-                e.preventDefault();
-                this.chat.toggleChat();
+    // 🔧 FIX: ONE unified keyboard handler for ALL keys (chat + movement)
+    setupUnifiedKeyboardHandler() {
+        console.log('🔧 MAP: Setting up UNIFIED keyboard handler using framework');
+        
+        // 🔧 FIX: Use framework's DOM.on with document for ALL key handling
+        DOM.on(document, 'keydown', (e) => {
+            console.log('🔧 MAP: Unified keydown captured:', e.key);
+            
+            // Handle CHAT keys first (higher priority)
+            if (this.handleChatKeys(e)) {
+                return; // Chat key was handled, don't process movement
             }
             
-            // Close chat with 'Escape' key
-            if (e.key === 'Escape' && this.chat.isVisible) {
-                e.preventDefault();
-                this.chat.toggleChat();
-            }
+            // Handle MOVEMENT keys if chat didn't consume the event
+            this.handleMovementKeys(e);
         });
+        
+        console.log('✅ MAP: Unified keyboard handler set up using framework DOM.on');
+    }
+    
+    // Handle chat-specific keys (T and ESC)
+    handleChatKeys(e) {
+        // Toggle chat with 'T' key (when not typing)
+        if (e.key.toLowerCase() === 't' && !this.isTypingInInput()) {
+            e.preventDefault();
+            console.log('🔧 MAP: T key detected - toggling chat');
+            this.chat.toggleChat();
+            return true; // Key was consumed
+        }
+        
+        // Close chat with 'Escape' key
+        if (e.key === 'Escape' && this.chat.isVisible) {
+            e.preventDefault();
+            console.log('🔧 MAP: Escape key detected - closing chat');
+            this.chat.toggleChat();
+            return true; // Key was consumed
+        }
+        
+        return false; // Key was not consumed
+    }
+    
+    // Handle movement-specific keys (WASD + Arrow keys)
+    handleMovementKeys(e) {
+        // Don't handle movement if user is typing
+        if (this.isTypingInInput()) {
+            console.log('🎮 MAP: User typing, ignoring movement keys');
+            return;
+        }
+        
+        // Don't handle movement if movement is disabled
+        if (!this.movementController || !this.movementController.isMovementEnabled) {
+            console.log('🎮 MAP: Movement disabled, ignoring movement keys');
+            return;
+        }
+        
+        const key = e.key.toLowerCase();
+        let direction = null;
+        
+        // Map keys to directions
+        switch(key) {
+            case 'w':
+            case 'arrowup':
+                direction = 'up';
+                break;
+            case 's':
+            case 'arrowdown':
+                direction = 'down';
+                break;
+            case 'a':
+            case 'arrowleft':
+                direction = 'left';
+                break;
+            case 'd':
+            case 'arrowright':
+                direction = 'right';
+                break;
+        }
+        
+        if (direction) {
+            console.log('🎮 MAP: Valid movement key detected:', key, '→', direction);
+            
+            // Prevent default behavior for arrow keys to stop page scrolling
+            if (e.key.startsWith('Arrow')) {
+                e.preventDefault();
+            }
+            
+            // Delegate to movement controller
+            this.movementController.movePlayer(direction);
+        }
     }
     
     // Setup network listeners for real-time movement updates
@@ -207,8 +282,6 @@ export default class Map {
         return false;
     }
 
-
-
     // character sprite element with direct animation support
     createCharacterSprite(player) {
         const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
@@ -251,9 +324,6 @@ export default class Map {
                 return null;
         }
     }
-
-
-
 
     // Render the map
     render() {
@@ -376,7 +446,7 @@ export default class Map {
         ]);
     }
     
-    // Cleanup when component is destroyed
+    // Cleanup when component is destroyed - 🔧 FIXED: Use framework cleanup
     destroy() {
         if (this.movementController) {
             this.movementController.destroy();
@@ -386,7 +456,10 @@ export default class Map {
             this.animationController.destroy();
         }
         
-        // Chat cleanup would go here if needed
+        // 🔧 FIX: Clean up framework event handlers properly
+        DOM.off(document, 'keydown');
+        console.log('🔧 MAP: Framework unified keyboard handler cleaned up');
+        
         console.log('🗑️ MAP: Map component destroyed');
     }
 }

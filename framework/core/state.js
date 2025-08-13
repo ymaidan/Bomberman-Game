@@ -15,7 +15,7 @@ class Store {
         return this.state;
     }
 
-    // Updates state and calls notify()
+    // Updates state and calls notify() - ENHANCED with silent option
     setState(newState, options = {}) {
         try {
             if (typeof newState !== 'object') {
@@ -25,7 +25,7 @@ class Store {
             const oldState = { ...this.state };
             this.state = { ...this.state, ...newState };
             
-            // Check if we should notify
+            // 🔧 FIX: Support silent updates to prevent re-render loops
             if (!options.silent) {
                 if (options.throttle) {
                     this.throttledNotify(oldState, this.state);

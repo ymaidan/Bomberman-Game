@@ -35,6 +35,17 @@ class EventDelegator {
     handleDelegatedEvent(eventType, event) {
         const handlers = this.eventHandlers.get(eventType) || [];
 
+        // 🔧 FIX: First check for document-level handlers
+        handlers.forEach(({ element, handler }) => {
+            if (element === document || element === document.documentElement || element === window) {
+                try {
+                    handler(event);
+                } catch (error) {
+                    console.error(`Event handler error for ${eventType} on document/window:`, error);
+                }
+            }
+        });
+
         // Find matching handlers by walking up the DOM tree
         let currentElement = event.target;
         while (currentElement && currentElement !== document) {
