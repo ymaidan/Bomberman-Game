@@ -13,8 +13,8 @@ export default class NetworkManager {
         this.playerId = null;
     }
 
-    // Connect to the server http://localhost:3000/
-    connect(serverUrl = 'http://10.1.204.227:3000/') {
+    // Connect to the server http://localhost:3000/ / http://10.1.204.227:3000/
+    connect(serverUrl = 'http://localhost:3000/') {
         return new Promise((resolve, reject) => {
             try {
                 this.socket = io(serverUrl);

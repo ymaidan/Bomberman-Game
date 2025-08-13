@@ -302,6 +302,11 @@ class DOM {
                     eventHandlerCache.get(element)[eventName] = newAttrs[attr];
                 } else if (attr === 'checked') {
                     element.checked = newAttrs[attr];
+                } else if (attr === 'value' && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA')) {
+                    // 🔧 FIX: Handle input value property correctly
+                    if (element.value !== newAttrs[attr]) {
+                        element.value = newAttrs[attr];
+                    }
                 } else {
                     element.setAttribute(attr, newAttrs[attr]);
                 }
