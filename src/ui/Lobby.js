@@ -52,15 +52,32 @@ export default class Lobby {
     // Timer value only
     get countdownTimer() { return this.lobbyStore.getState().timer.countdownTimer; }
 
-    // Setters for UI state (triggers renders)
+    // 🔧 FIX: Add missing setters for UI state
+    set currentView(value) {
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, currentView: value } });
+    }
     set nickname(value) { 
         this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, nickname: value } }); 
+    }
+    set players(value) {
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, players: value } });
     }
     set error(value) { 
         this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, error: value } }); 
     }
     set isConnecting(value) { 
         this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isConnecting: value } }); 
+    }
+    set isReadyCountdown(value) {
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isReadyCountdown: value } });
+    }
+    set countdownMessage(value) {
+        this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, countdownMessage: value } });
+    }
+
+    // 🔧 FIX: Add setter for countdownTimer (updates timer state)
+    set countdownTimer(value) {
+        this.lobbyStore.setState({ timer: { ...this.lobbyStore.getState().timer, countdownTimer: value } });
     }
 
     // Check if UI structure changed (not just timer)
@@ -696,32 +713,43 @@ export default class Lobby {
         });
     }
 
-    // Leave the current room
+    // 🔧 FIXED: Leave the current room
     leaveRoom() {
         try {
             console.log('🚪 Leaving room...');
             
-            // Clear timers
-            this.timers.forEach(timer => clearInterval(timer));
+            // Clear all timers
+            this.timers.forEach(timer => {
+                clearInterval(timer);
+                clearTimeout(timer);
+            });
             this.timers = [];
             
-            // Reset state
-        this.waitTimer = 0;
+            // 🔧 FIX: Reset state using setters (not direct assignment)
             this.countdownTimer = 0;
             this.players = [];
             this.currentView = 'nickname';
             this.nickname = '';
+            this.error = null;
+            this.isConnecting = false;
+            this.isReadyCountdown = false;
+            this.countdownMessage = '';
             
             // Leave room via network
-            this.networkManager.leaveRoom();
+            if (this.networkManager) {
+                this.networkManager.leaveRoom();
+            }
             
             console.log('✅ Left room successfully');
-            this.rerender();
+            
+            // Force re-render to show nickname input
+            if (this.onUpdate) {
+                this.onUpdate();
+            }
             
         } catch (error) {
             console.error('❌ Failed to leave room:', error);
             this.error = 'Failed to leave room. Please refresh the page.';
-            this.rerender();
         }
     }
 
