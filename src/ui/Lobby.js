@@ -225,18 +225,77 @@ export default class Lobby {
             });
         });
         
-        // Handle timer expiration (kick back to home)
+        // Handle timer expiration (kick back to home OR reset)
         this.networkManager.on('timerExpired', (data) => {
-            console.log('⏰ Timer expired - going back to home:', data);
+            console.log('⏰ Timer event received:', data);
             
-            // Clear timers
+            // Clear local timers
             this.timers.forEach(timer => clearInterval(timer));
             this.timers = [];
             
-            // Reset to nickname screen using Store
-            this.lobbyStore.setState({
-                ui: { ...this.lobbyStore.getState().ui, currentView: 'nickname', players: [], countdownTimer: 0, isReadyCountdown: false, error: data.message || 'Time expired! Please try again.' }
-            });
+            if (data.type === 'PLAYER_LEFT_RESET') {
+                // 🔧 NEW: Player left, timers reset but stay in room
+                console.log('🔄 Player left - timers reset, staying in room');
+                
+                this.lobbyStore.setState({
+                    ui: { 
+                        ...this.lobbyStore.getState().ui, 
+                        isReadyCountdown: false,
+                        countdownMessage: data.message || 'Timers reset. Waiting for ready players...',
+                        error: null
+                    },
+                    timer: {
+                        countdownTimer: 0
+                    }
+                });
+                
+                // Clear the message after a few seconds
+                setTimeout(() => {
+                    const currentState = this.lobbyStore.getState();
+                    if (currentState.ui.countdownMessage === (data.message || 'Timers reset. Waiting for ready players...')) {
+                        this.lobbyStore.setState({
+                            ui: { 
+                                ...currentState.ui, 
+                                countdownMessage: '' 
+                            }
+                        });
+                    }
+                }, 3000);
+                
+            } else if (data.type === 'WAITING_FOR_PLAYERS') {
+                // 🔧 NEW: Only 1 player remaining, clear countdown but stay in room
+                console.log('⏳ Only 1 player remaining - clearing countdown');
+                
+                this.lobbyStore.setState({
+                    ui: { 
+                        ...this.lobbyStore.getState().ui, 
+                        isReadyCountdown: false,
+                        countdownMessage: data.message || 'Waiting for more players...',
+                        error: null
+                    },
+                    timer: {
+                        countdownTimer: 0
+                    }
+                });
+                
+            } else {
+                // 🔧 ORIGINAL: Time actually expired, go back to nickname screen
+                console.log('⏰ Timer actually expired - going back to home');
+                
+                this.lobbyStore.setState({
+                    ui: { 
+                        ...this.lobbyStore.getState().ui, 
+                        currentView: 'nickname', 
+                        players: [], 
+                        isReadyCountdown: false, 
+                        countdownMessage: '',
+                        error: data.message || 'Time expired! Please try again.' 
+                    },
+                    timer: {
+                        countdownTimer: 0
+                    }
+                });
+            }
         });
 
         console.log('✅ Network handlers set up complete');
@@ -831,5 +890,42 @@ export default class Lobby {
                 `⏰ Timer: ${Math.ceil(this.countdownTimer / 1000)}s remaining`
             ]) : null
         ].filter(Boolean));
+    }
+
+    // Enhanced timer display with better messaging
+    renderTimerDisplay() {
+        const state = this.lobbyStore.getState();
+        const timer = state.timer.countdownTimer;
+        const isCountdown = state.ui.isReadyCountdown;
+        const countdownMessage = state.ui.countdownMessage;
+        
+        if (countdownMessage) {
+            return DOM.createElement('div', { 
+                class: 'timer-message',
+                style: 'background: rgba(255, 165, 0, 0.2); border: 2px solid orange; padding: 10px; margin: 10px 0; border-radius: 5px; text-align: center; font-weight: bold; color: orange;'
+            }, [countdownMessage]);
+        }
+        
+        if (timer > 0) {
+            const seconds = Math.ceil(timer / 1000);
+            
+            if (isCountdown) {
+                return DOM.createElement('div', { 
+                    class: 'ready-countdown-timer',
+                    style: seconds <= 3 ? 'font-size: 28px; color: #ff4444; font-weight: bold; text-align: center; padding: 20px;' : 'font-size: 24px; color: #ffff00; font-weight: bold; text-align: center; padding: 15px;'
+                }, [
+                    seconds <= 3 ? `🔥 ${seconds}! 🔥` : `🚀 Starting in ${seconds}s`
+                ]);
+            } else {
+                return DOM.createElement('div', { 
+                    class: 'timer-display',
+                    style: 'text-align: center; padding: 10px; color: #00ff00;'
+                }, [
+                    `⏰ Timer: ${seconds}s remaining`
+                ]);
+            }
+        }
+        
+        return null;
     }
 } 

@@ -265,6 +265,7 @@ class SocketHandlers {
             socket.leave(roomId);
 
             const remainingPlayers = room.getAllPlayers();
+            const remainingPlayerCount = remainingPlayers.length;
 
             socket.emit(MESSAGE_TYPES.ROOM_LEFT, {
                 message: 'You left the room successfully'
@@ -277,6 +278,57 @@ class SocketHandlers {
             });
 
             console.log(`✅ SERVER: Player ${player.nickname || 'Unknown'} left room ${roomId}`);
+            console.log(`📊 SERVER: Remaining players: ${remainingPlayerCount}`);
+
+            // 🔧 NEW: Handle timer logic when player leaves
+            if (remainingPlayerCount > 1) {
+                console.log('🛑 SERVER: Player left, stopping timers and re-evaluating room state');
+                
+                // Clear all existing timers
+                this.roomManager.clearAllTimers(roomId);
+                
+                // Notify clients that timers have been stopped
+                this.io.to(roomId).emit(MESSAGE_TYPES.TIMER_EXPIRED, {
+                    message: 'A player left the room. Timers have been reset.',
+                    playerCount: remainingPlayerCount,
+                    type: 'PLAYER_LEFT_RESET'
+                });
+
+                // 🔧 RE-EVALUATE: Check if we should start new timers based on remaining players
+                setTimeout(() => {
+                    const currentPlayers = room.getAllPlayers();
+                    const currentReadyCount = currentPlayers.filter(p => p.isReady).length;
+                    
+                    console.log(`🔄 SERVER: Re-evaluating room after player left: ${currentPlayers.length} players, ${currentReadyCount} ready`);
+                    
+                    if (currentPlayers.length >= 2) {
+                        if (currentReadyCount === currentPlayers.length) {
+                            console.log('🚀 SERVER: All remaining players are ready - starting countdown!');
+                            this.gameLogic.startFinalCountdown(roomId);
+                        } else {
+                            console.log('⏰ SERVER: Not all remaining players ready - starting wait timer');
+                            this.gameLogic.startRoomTimer(roomId);
+                        }
+                    } else {
+                        console.log('⚠️ SERVER: Only 1 player remaining - no timers needed');
+                    }
+                }, 500); // Small delay to ensure state is consistent
+                
+            } else if (remainingPlayerCount === 1) {
+                console.log('⚠️ SERVER: Only 1 player remaining - clearing all timers');
+                this.roomManager.clearAllTimers(roomId);
+                
+                // Notify the remaining player
+                this.io.to(roomId).emit(MESSAGE_TYPES.TIMER_EXPIRED, {
+                    message: 'Waiting for more players to join...',
+                    playerCount: remainingPlayerCount,
+                    type: 'WAITING_FOR_PLAYERS'
+                });
+                
+            } else if (remainingPlayerCount === 0) {
+                console.log('🗑️ SERVER: No players remaining - room will be cleaned up');
+                this.roomManager.clearAllTimers(roomId);
+            }
         }
         
         setTimeout(() => this.roomManager.cleanUpEmptyRooms(), 1000);
