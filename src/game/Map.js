@@ -309,6 +309,32 @@ export default class Map {
         ])
     }
 
+    // 🔧 NEW: Simple player sprite that uses the cell's flex centering
+    createSimplePlayerSprite(player) {
+        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
+        
+        return DOM.createElement('div', {
+            class: `simple-player-sprite player-${player.playerNumber}`,
+            'data-player-id': player.id,
+            'data-character': player.character,
+            'data-facing': player.facing,
+            style: 'width: 36px; height: 36px; z-index: 10; position: relative;',
+            key: `player-${player.id}` // Key for efficient DOM updates
+        }, [
+            DOM.createElement('img', {
+                src: spritePath,
+                alt: `${player.character.name} facing ${player.facing}`, 
+                class: 'character-image',
+                style: 'width: 100%; height: 100%; object-fit: contain;'
+            }, []),
+
+            DOM.createElement('div', {
+                class: 'player-name-overlay',
+                style: 'position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(0,0,0,0.7); color: white; padding: 2px 4px; border-radius: 3px; white-space: nowrap;'
+            }, [player.nickname])
+        ])
+    }
+
     // 🔧 NEW: Animated player sprite with CSS transforms for smooth movement
     createAnimatedPlayerSprite(player) {
         const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
@@ -318,27 +344,27 @@ export default class Map {
         const currentX = animatedPos ? animatedPos.x : player.x;
         const currentY = animatedPos ? animatedPos.y : player.y;
         
-        // Calculate pixel position accounting for CSS layout
+        // Simple and reliable positioning - place player directly in grid position
         const cellSize = 40; // Total cell size including border
         const gap = 2; // Gap between cells
-        const cellBorder = 1; // border: 1px solid #ddd on map-cell
         
-        // Since map-cell has box-sizing: border-box, the 40px includes the 1px border
-        // So the content area is actually 38px × 38px
-        // We need to position at the start of each cell content area
+        // Calculate exact position based on grid layout
+        // Position player at the exact grid position using CSS Grid coordinates
+        const gridX = currentX + 1; // CSS Grid is 1-indexed
+        const gridY = currentY + 1; // CSS Grid is 1-indexed
         
-        const cellStartX = currentX * (cellSize + gap) + gap + cellBorder;
-        const cellStartY = currentY * (cellSize + gap) + gap + cellBorder;
-        
-        const pixelX = cellStartX;
-        const pixelY = cellStartY;
+        // Debug logging
+        console.log(`🎯 POSITIONING: Player ${player.nickname} at grid (${currentX},${currentY}) → CSS Grid (${gridX},${gridY})`);
         
         const style = `
             position: absolute;
             width: ${cellSize}px;
             height: ${cellSize}px;
-            transform: translate(${pixelX}px, ${pixelY}px);
-            transition: transform 0.1s ease-out;
+            grid-column: ${gridX};
+            grid-row: ${gridY};
+            display: flex;
+            align-items: center;
+            justify-content: center;
             z-index: 10;
         `;
 
@@ -437,28 +463,31 @@ export default class Map {
             DOM.createElement('div', { class: 'game-content' }, [
                 // Game map
                 DOM.createElement('div', { class: 'game-map', style: 'position: relative;' }, [
-                    // Static map cells
+                    // Static map cells with players placed directly in them
                     ...this.mapGrid.map((row, y) => 
                         DOM.createElement('div', { class: 'map-row' }, 
                             row.map((cell, x) => {
+                                // Find player at this position (using animated position if available)
+                                const playerAtPosition = this.players.find(p => {
+                                    const animatedPos = this.animationController.getPlayerPosition(p.id);
+                                    const currentX = animatedPos ? Math.round(animatedPos.x) : p.x;
+                                    const currentY = animatedPos ? Math.round(animatedPos.y) : p.y;
+                                    return currentX === x && currentY === y;
+                                });
+                                
                                 return DOM.createElement('div', { 
-                                    class: `map-cell ${cell}`,
+                                    class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
                                     'data-x': x,
                                     'data-y': y,
-                                    style: 'position: relative;'
+                                    style: 'position: relative; display: flex; align-items: center; justify-content: center;'
                                 }, [
-                                    this.renderCellContent(cell)
-                                ]);
+                                    // Render cell content (walls, blocks)
+                                    !playerAtPosition ? this.renderCellContent(cell) : null,
+                                    // Render player if present (will be centered by flex)
+                                    playerAtPosition ? this.createSimplePlayerSprite(playerAtPosition) : null
+                                ].filter(Boolean));
                             })
                         )
-                    ),
-                    
-                    // Players rendered as absolute positioned elements INSIDE the map
-                    DOM.createElement('div', { 
-                        class: 'players-layer', 
-                        style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;' 
-                    }, 
-                        this.players.map(player => this.createAnimatedPlayerSprite(player))
                     )
                 ]),
                 
