@@ -27,10 +27,26 @@ export default class Lobby {
         });
         
         // Subscribe ONLY to UI changes (now includes ready countdown)
+        // BUT exclude nickname changes during typing to prevent focus loss
         this.lobbyStore.subscribeToKeys(['ui'], (newState, oldState) => {
-            console.log('🔄 UI state changed, triggering render');
-            if (this.onUpdate) {
-                this.onUpdate();
+            // Don't re-render if only nickname changed (typing scenario)
+            const onlyNicknameChanged = (
+                newState.ui.nickname !== oldState.ui.nickname &&
+                newState.ui.currentView === oldState.ui.currentView &&
+                newState.ui.players.length === oldState.ui.players.length &&
+                newState.ui.error === oldState.ui.error &&
+                newState.ui.isConnecting === oldState.ui.isConnecting &&
+                newState.ui.isReadyCountdown === oldState.ui.isReadyCountdown &&
+                newState.ui.countdownMessage === oldState.ui.countdownMessage
+            );
+            
+            if (!onlyNicknameChanged) {
+                console.log('🔄 UI state changed, triggering render');
+                if (this.onUpdate) {
+                    this.onUpdate();
+                }
+            } else {
+                console.log('🔄 Only nickname changed, skipping re-render to preserve focus');
             }
         });
         
@@ -565,22 +581,32 @@ export default class Lobby {
                     maxlength: '12',
                     value: this.nickname,
                     oninput: (e) => {
-                        this.nickname = e.target.value;
-                        
-                        // Only rerender if button state actually changes
-                        const currentButtonState = true; // Button is always enabled now
-                        if (currentButtonState !== this.lastButtonState) {
-                            this.lastButtonState = currentButtonState;
-                            this.rerender();
-                        }
+                        // Update the store silently (no re-render triggers)
+                        this.lobbyStore.setSilent({
+                            ui: { ...this.lobbyStore.getState().ui, nickname: e.target.value }
+                        });
+                        // Store the value directly without triggering Store subscription
+                        console.log('🔤 Nickname updated silently:', e.target.value);
                     }
                 }),
                 joinButton, // Use the created button
                 DOM.createElement('button', {
                     class: 'auto-name-btn',
                     onclick: () => {
-                        this.nickname = this.generateRandomNickname();
-                        this.rerender();
+                        const randomName = this.generateRandomNickname();
+                        
+                        // Update store silently
+                        this.lobbyStore.setSilent({
+                            ui: { ...this.lobbyStore.getState().ui, nickname: randomName }
+                        });
+                        
+                        // Update the input field directly
+                        const inputField = document.querySelector('.nickname-input');
+                        if (inputField) {
+                            inputField.value = randomName;
+                        }
+                        
+                        console.log('🎲 Generated random name:', randomName);
                     }
                 }, ['🎲 Generate Random Name'])
             ])
