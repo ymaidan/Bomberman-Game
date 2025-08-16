@@ -14,7 +14,7 @@ export default class NetworkManager {
     }
 
     // Connect to the server http://localhost:3000/ / http://10.1.204.227:3000/
-    connect(serverUrl = 'http://localhost:3000/') {
+    connect(serverUrl = 'http://10.1.200.224:3000/') {
         return new Promise((resolve, reject) => {
             try {
                 this.socket = io(serverUrl);

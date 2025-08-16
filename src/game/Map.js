@@ -309,6 +309,61 @@ export default class Map {
         ])
     }
 
+    // 🔧 NEW: Animated player sprite with CSS transforms for smooth movement
+    createAnimatedPlayerSprite(player) {
+        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
+        
+        // Get animated position if available, otherwise use static position
+        const animatedPos = this.animationController.getPlayerPosition(player.id);
+        const currentX = animatedPos ? animatedPos.x : player.x;
+        const currentY = animatedPos ? animatedPos.y : player.y;
+        
+        // Calculate pixel position accounting for CSS layout
+        const cellSize = 40; // Total cell size including border
+        const gap = 2; // Gap between cells
+        const cellBorder = 1; // border: 1px solid #ddd on map-cell
+        
+        // Since map-cell has box-sizing: border-box, the 40px includes the 1px border
+        // So the content area is actually 38px × 38px
+        // We need to position at the start of each cell content area
+        
+        const cellStartX = currentX * (cellSize + gap) + gap + cellBorder;
+        const cellStartY = currentY * (cellSize + gap) + gap + cellBorder;
+        
+        const pixelX = cellStartX;
+        const pixelY = cellStartY;
+        
+        const style = `
+            position: absolute;
+            width: ${cellSize}px;
+            height: ${cellSize}px;
+            transform: translate(${pixelX}px, ${pixelY}px);
+            transition: transform 0.1s ease-out;
+            z-index: 10;
+        `;
+
+        return DOM.createElement('div', {
+            class: `animated-player-sprite player-${player.playerNumber}`,
+            'data-player-id': player.id,
+            'data-character': player.character,
+            'data-facing': player.facing,
+            style: style,
+            key: `player-${player.id}` // Key for efficient DOM updates
+        }, [
+            DOM.createElement('img', {
+                src: spritePath,
+                alt: `${player.character.name} facing ${player.facing}`, 
+                class: 'character-image',
+                style: 'width: 100%; height: 100%; object-fit: contain;'
+            }, []),
+
+            DOM.createElement('div', {
+                class: 'player-name-overlay',
+                style: 'position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(0,0,0,0.7); color: white; padding: 2px 4px; border-radius: 3px; white-space: nowrap;'
+            }, [player.nickname])
+        ])
+    }
+
     // Add this new method to your Map class (after createCharacterSprite method)
     renderCellContent(cellType) {
         switch(cellType) {
@@ -381,26 +436,31 @@ export default class Map {
             // Game content container
             DOM.createElement('div', { class: 'game-content' }, [
                 // Game map
-                DOM.createElement('div', { class: 'game-map' }, 
-                    this.mapGrid.map((row, y) => 
+                DOM.createElement('div', { class: 'game-map', style: 'position: relative;' }, [
+                    // Static map cells
+                    ...this.mapGrid.map((row, y) => 
                         DOM.createElement('div', { class: 'map-row' }, 
                             row.map((cell, x) => {
-                                const playerAtPosition = this.players.find(p => p.x === x && p.y === y);
-                                
                                 return DOM.createElement('div', { 
-                                    class: `map-cell ${cell} ${playerAtPosition ? 'has-player' : ''}`,
+                                    class: `map-cell ${cell}`,
                                     'data-x': x,
                                     'data-y': y,
                                     style: 'position: relative;'
                                 }, [
-                                    playerAtPosition ? 
-                                        this.createCharacterSprite(playerAtPosition) :
-                                        this.renderCellContent(cell)
+                                    this.renderCellContent(cell)
                                 ]);
                             })
                         )
+                    ),
+                    
+                    // Players rendered as absolute positioned elements INSIDE the map
+                    DOM.createElement('div', { 
+                        class: 'players-layer', 
+                        style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;' 
+                    }, 
+                        this.players.map(player => this.createAnimatedPlayerSprite(player))
                     )
-                ),
+                ]),
                 
                 // Side panel with player list
                 DOM.createElement('div', { class: 'game-sidebar' }, [

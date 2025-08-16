@@ -588,6 +588,23 @@ TODO: Add retro game board styles here
     z-index: 10;
 }
 
+/* 🔧 NEW: Players layer for animated positioning */
+.players-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 15;
+}
+
+.animated-player-sprite {
+    position: absolute;
+    z-index: 10;
+    pointer-events: none;
+}
+
 .character-image {
     width: 100%;
     height: 100%;

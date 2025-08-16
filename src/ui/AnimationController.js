@@ -10,7 +10,7 @@ export default class AnimationController {
         this.isHoveringChat = false;
         
         // 🔧 SIMPLE: Basic settings that work
-        this.animationSpeed = 150; // 150ms - smooth but not too fast
+        this.animationSpeed = 100; // 100ms - fast and responsive movement
         
         console.log('🎬 ANIMATION: Simple controller initialized');
     }
@@ -67,8 +67,8 @@ export default class AnimationController {
             }
         }
 
-        // 🔧 SIMPLE: Only trigger re-render when animation completes
-        if (animationCompleted && this.renderCallback) {
+        // 🔧 FIX: Trigger re-render DURING animations for smooth movement
+        if ((hasActiveAnimations || animationCompleted) && this.renderCallback) {
             this.renderCallback();
         }
 
