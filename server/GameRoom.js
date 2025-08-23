@@ -8,6 +8,9 @@ class GameRoom {
         this.bombs = []
         this.powerups = []
         this.gameStartTime = null
+        
+        // 🧪 TEST MODE: Set to true for empty maps, false for normal gameplay
+        this.testMode = false; // Change this to false for normal gameplay
 
         // player positions
         this.cornerPositions = [
@@ -81,6 +84,31 @@ class GameRoom {
        
     }
 
+    // Update player position and facing (for push movements)
+    updatePlayerPosition(playerId, newX, newY, facing) {
+        const player = this.players.get(playerId);
+        if (!player) return false; // Player not found
+
+        // Update player position and facing
+        player.x = newX;
+        player.y = newY;
+        if (facing) {
+            player.facing = facing;
+        }
+
+        return true;
+    }
+
+    // Get player at specific position
+    getPlayerAtPosition(x, y) {
+        for (const player of this.players.values()) {
+            if (player.x === x && player.y === y) {
+                return player;
+            }
+        }
+        return null;
+    }
+
 
 
 
@@ -136,24 +164,46 @@ class GameRoom {
         const cols = 15;
         const grid = [];
         
-        // Step 1: Create basic structure (walls and empty)
-        for (let y = 0; y < rows; y++) {
-            const row = [];
-            for (let x = 0; x < cols; x++) {
-                if (this.isFixedWallPosition(x, y, cols, rows)) {
-                    row.push('wall');  // Permanent walls
-                } else {
-                    row.push('empty'); // Everything else starts empty
+        if (this.testMode) {
+            // 🧪 TEST MODE: Create empty map for testing player pushing
+            console.log('🧪 SERVER: Generating TEST MAP (no internal walls) for movement testing');
+            
+            for (let y = 0; y < rows; y++) {
+                const row = [];
+                for (let x = 0; x < cols; x++) {
+                    // Only add border walls to keep players in bounds
+                    if (x === 0 || x === cols - 1 || y === 0 || y === rows - 1) {
+                        row.push('wall');  // Border walls only
+                    } else {
+                        row.push('empty'); // Everything else is empty for testing
+                    }
                 }
+                grid.push(row);
             }
-            grid.push(row);
+            
+            console.log('🧪 SERVER: Test map generated - empty field for easy movement testing');
+        } else {
+            // NORMAL MODE: Create regular Bomberman map
+            console.log('🎮 SERVER: Generating NORMAL MAP with walls and blocks');
+            
+            // Step 1: Create basic structure (walls and empty)
+            for (let y = 0; y < rows; y++) {
+                const row = [];
+                for (let x = 0; x < cols; x++) {
+                    if (this.isFixedWallPosition(x, y, cols, rows)) {
+                        row.push('wall');  // Permanent walls
+                    } else {
+                        row.push('empty'); // Everything else starts empty
+                    }
+                }
+                grid.push(row);
+            }
+            
+            // Step 2: Add random destructible blocks
+            this.addRandomBlocks(grid, rows, cols);
         }
         
-        // Step 2: Add random destructible blocks
-        this.addRandomBlocks(grid, rows, cols);
-        
         console.log('🗺️ SERVER: Generated map for room', this.roomId);
-        console.table(grid);
         return grid;
     }
 

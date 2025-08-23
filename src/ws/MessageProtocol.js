@@ -19,6 +19,7 @@ export default class MessageProtocol {
             // gameplay
             PLAYER_JOIN: 'PLAYER_JOIN',
             PLAYER_MOVE: 'PLAYER_MOVE',
+            PLAYER_PUSH: 'PLAYER_PUSH',
             BOMB_PLACED: 'BOMB_PLACED',
             BOMB_EXPLODED: 'BOMB_EXPLODED',
             POWERUP_COLLECT: 'POWERUP_COLLECT',

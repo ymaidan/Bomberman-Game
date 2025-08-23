@@ -197,6 +197,24 @@ class SocketHandlers {
             return;
         }
         
+        // Check if there's another player at the target position
+        const blockedByPlayer = room.getPlayerAtPosition(newX, newY);
+        if (blockedByPlayer && blockedByPlayer.id !== socket.id) {
+            console.log(`🚫 SERVER: Movement blocked by player ${blockedByPlayer.id} at (${newX},${newY}) - cannot move through other players`);
+            // Can't move through other players - just update facing direction
+            room.updatePlayerPosition(socket.id, player.x, player.y, data.facing || player.facing);
+            
+            this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
+                playerId: socket.id,
+                x: player.x,
+                y: player.y,
+                facing: data.facing || player.facing,
+                character: player.character,
+                timestamp: Date.now(),
+            });
+            return;
+        }
+        
         // Valid move - update player position and facing
         room.updatePlayerFacing(socket.id, newX, newY);
 

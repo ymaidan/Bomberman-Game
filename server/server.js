@@ -49,6 +49,10 @@ io.on('connection', (socket) => {
         socketHandlers.handlePlayerMove(socket, data);
     });
 
+    socket.on(MESSAGE_TYPES.PLAYER_PUSH, (data) => {
+        socketHandlers.handlePlayerPush(socket, data);
+    });
+
     socket.on(MESSAGE_TYPES.BOMB_PLACED, (data) => {
         socketHandlers.handleBombPlaced(socket, data);
     });
