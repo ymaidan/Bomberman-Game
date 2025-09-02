@@ -1,10 +1,12 @@
 const MESSAGE_TYPES = require('./MessageTypes');
+const BombManager = require('./Bomb');
 
 class SocketHandlers {
     constructor(io, roomManager, gameLogic) {
         this.io = io;
         this.roomManager = roomManager;
         this.gameLogic = gameLogic;
+        this.bombManager = new BombManager(io, roomManager);
     }
 
     handleJoinRoom(socket, data) {
@@ -231,39 +233,8 @@ class SocketHandlers {
     }
 
     handleBombPlaced(socket, data) {
-        const roomId = this.roomManager.getPlayerRoom(socket.id);
-        if (!roomId) return;
-
-        const room = this.roomManager.getRoom(roomId);
-        if (!room || room.gameState !== 'playing') return;
-
-        const player = room.getPlayer(socket.id);
-        if (!player) return;
-
-        const bomb = {
-            id: `bomb_${Date.now()}_${socket.id}`,
-            playerId: socket.id,
-            x: data.x || player.x,
-            y: data.y || player.y,
-            range: player.bombRange,
-            timestamp: Date.now()
-        };
-
-        room.bombs.push(bomb);
-        this.io.to(roomId).emit(MESSAGE_TYPES.BOMB_PLACED, bomb);
-
-        setTimeout(() => {
-            const bombIndex = room.bombs.findIndex(b => b.id === bomb.id);
-            if (bombIndex !== -1) {
-                room.bombs.splice(bombIndex, 1);
-                this.io.to(roomId).emit(MESSAGE_TYPES.BOMB_EXPLODED, {
-                    bombId: bomb.id,
-                    x: bomb.x,
-                    y: bomb.y,
-                    range: bomb.range,
-                });
-            }
-        }, 3000);
+        console.log('💣 SERVER: Received BOMB_PLACED from', socket.id, 'with data:', data);
+        this.bombManager.placeBomb(socket, data);
     }
 
     handlePlayerLeave(socket) {
@@ -304,6 +275,9 @@ class SocketHandlers {
                 
                 // Clear all existing timers
                 this.roomManager.clearAllTimers(roomId);
+                
+                // Clear all bombs in the room
+                this.bombManager.clearRoomBombs(roomId);
                 
                 // Notify clients that timers have been stopped
                 this.io.to(roomId).emit(MESSAGE_TYPES.TIMER_EXPIRED, {

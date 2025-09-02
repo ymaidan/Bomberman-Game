@@ -20,6 +20,8 @@ const MESSAGE_TYPES = {
             PLAYER_PUSH: 'PLAYER_PUSH',
             BOMB_PLACED: 'BOMB_PLACED',
             BOMB_EXPLODED: 'BOMB_EXPLODED',
+            BLOCK_DESTROYED: 'BLOCK_DESTROYED',
+            PLAYER_DAMAGED: 'PLAYER_DAMAGED',
             POWERUP_COLLECT: 'POWERUP_COLLECT',
 
             // chat messages

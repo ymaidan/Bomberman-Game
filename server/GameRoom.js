@@ -5,7 +5,8 @@ class GameRoom {
         this.players = new Map()
         this.maxPlayers = 4
         this.gameState = 'waiting' // waiting, playing, finished
-        this.bombs = []
+        this.bombs = new Map() // Store active bombs with bomb ID as key
+        this.explosions = [] // Store explosion effects temporarily
         this.powerups = []
         this.gameStartTime = null
         
@@ -109,9 +110,6 @@ class GameRoom {
         return null;
     }
 
-
-
-
     //remove player from the room
     removePlayer(playerId) {
         if (this.players.has(playerId)) {
@@ -146,6 +144,9 @@ class GameRoom {
         if (this.players.size >= 2) {
             this.gameState = 'playing';
             this.gameStartTime = new Date();
+            
+            // Clear any existing bombs from previous game
+            this.bombs.clear();
             
             // 🆕 Generate the map once on server
             this.mapGrid = this.generateGameMap();
