@@ -291,6 +291,63 @@ class GameRoom {
         return cellType === 'empty'; // Only empty cells are walkable
     }
 
+    // Bomb management methods
+    canPlaceBombAt(playerId, x, y) {
+        const player = this.players.get(playerId);
+        if (!player) {
+            console.log('💣 SERVER: Player not found for bomb placement');
+            return false;
+        }
+
+        // Check if position is valid (not wall or block)
+        if (!this.isValidPosition(x, y)) {
+            console.log('💣 SERVER: Invalid position for bomb placement');
+            return false;
+        }
+
+        // Check if there's already a bomb at this position
+        for (const bomb of this.bombs.values()) {
+            if (bomb.x === x && bomb.y === y && !bomb.exploded) {
+                console.log('💣 SERVER: Bomb already exists at position');
+                return false;
+            }
+        }
+
+        // Check player bomb limit (default 1, can be increased by power-ups)
+        const playerBombs = Array.from(this.bombs.values())
+            .filter(bomb => bomb.playerId === playerId && !bomb.exploded);
+        
+        const bombLimit = player.bombLimit || 1;
+        if (playerBombs.length >= bombLimit) {
+            console.log('💣 SERVER: Player has reached bomb limit');
+            return false;
+        }
+
+        return true;
+    }
+
+    addBomb(bomb) {
+        this.bombs.set(bomb.id, bomb);
+        console.log('💣 SERVER: Added bomb', bomb.id, 'to room', this.roomId);
+        return true;
+    }
+
+    removeBomb(bombId) {
+        const bomb = this.bombs.get(bombId);
+        if (bomb) {
+            this.bombs.delete(bombId);
+            console.log('💣 SERVER: Removed bomb', bombId, 'from room', this.roomId);
+            return bomb;
+        }
+        return null;
+    }
+
+    getPlayerAtPosition(x, y) {
+        return Array.from(this.players.values()).find(player => 
+            player.x === x && player.y === y
+        );
+    }
+
     // Keep the old method for reference but rename it
     canStartGameIfAllReady() {
         return this.players.size >= 2 && Array.from(this.players.values()).every(player => player.isReady);

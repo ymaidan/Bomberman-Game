@@ -98,7 +98,15 @@ export default class MovementController {
         
         // Check if the cell is walkable
         const cellType = mapGrid[newPosition.y][newPosition.x];
-        return cellType === 'empty';
+        const isWalkable = cellType === 'empty';
+        
+        if (!isWalkable) {
+            console.log('🚫 MOVEMENT: Cannot move to', newPosition.x, newPosition.y, 'cell type:', cellType);
+        } else {
+            console.log('✅ MOVEMENT: Can move to', newPosition.x, newPosition.y, 'cell type:', cellType);
+        }
+        
+        return isWalkable;
     }
 
     // Check if there's a player at the given position

@@ -53,6 +53,7 @@ class BombManager {
         });
 
         console.log(`✅ BOMB: Bomb ${bomb.id} placed successfully by ${player.nickname}`);
+        console.log(`💣 BOMB: Broadcasting to all players in room ${roomId}`);
 
         // Schedule bomb explosion
         this.scheduleBombExplosion(bomb.id);
@@ -137,7 +138,20 @@ class BombManager {
         };
 
         // Broadcast explosion to all players
-        this.io.to(roomId).emit('BOMB_EXPLODED', explosionData);
+        this.io.to(roomId).emit('BOMB_EXPLODED', {
+            bombId: bomb.id,
+            centerX: bomb.x,
+            centerY: bomb.y,
+            range: bomb.range,
+            pattern: explosionPattern,
+            destroyedBlocks: destroyedBlocks,
+            affectedPlayers: affectedPlayers,
+            timestamp: Date.now(),
+            playerNickname: bomb.playerNickname,
+            mapGrid: room.mapGrid // Send updated map
+        });
+
+        console.log(`✅ BOMB: Explosion broadcasted to all players in room ${roomId}`);
 
         // If blocks were destroyed, update the map
         if (destroyedBlocks.length > 0) {

@@ -4,6 +4,7 @@ import { DOM } from '../../framework/index.js';
 import Chat from '../ui/Chat.js';
 import MovementController from './MovementController.js';
 import AnimationController from '../ui/AnimationController.js';
+import BombController from './BombController.js';
 
 export default class Map {
     constructor(gameState, networkManager) {
@@ -26,6 +27,13 @@ export default class Map {
         // Initialize chat component with animation controller reference
         this.chat = new Chat(this.networkManager, this.animationController);
         console.log('🗺️ MAP: Chat component initialized with animation controller');
+        
+        // Initialize bomb controller
+        this.bombController = new BombController(this.networkManager, this.gameState);
+        console.log('💣 MAP: Bomb controller initialized');
+        
+        // Add bomb updates to AnimationController reference:
+        this.animationController.map = this; // Give AnimationController access to this map instance
         
         // Set up animation render callback
         this.animationController.setRenderCallback(() => {
@@ -94,6 +102,11 @@ export default class Map {
             if (this.handleChatKeys(e)) {
                 return; // Chat key was handled, don't process movement
             }
+
+            // Handle BOMB keys second
+            if (this.handleBombKeys(e)) {
+                return; // Bomb key was handled, don't process movement
+            }
             
             // Handle MOVEMENT keys if chat didn't consume the event
             this.handleMovementKeys(e);
@@ -121,6 +134,42 @@ export default class Map {
         }
         
         return false; // Key was not consumed
+    }
+
+    // Fix the handleBombKeys method around line 143:
+    handleBombKeys(e) {
+        console.log('💣 BOMB: handleBombKeys called, key:', e.key);
+        
+        if (this.isTypingInInput()) {
+            console.log('💣 BOMB: User is typing, ignoring');
+            return false;
+        }
+
+        const key = e.key.toLowerCase();
+        console.log('💣 BOMB: Processed key:', key);
+        
+        if (key === ' ') { // Spacebar
+            e.preventDefault();
+            console.log('💣 BOMB: Spacebar detected, preventDefault called');
+            
+            if (!this.bombController) {
+                console.error('💣 BOMB: BombController not found!');
+                return true;
+            }
+            
+            console.log('💣 BOMB: BombController exists, calling placeBomb');
+            
+            try {
+                const result = this.bombController.placeBomb();
+                console.log('💣 BOMB: placeBomb result:', result);
+            } catch (error) {
+                console.error('💣 BOMB: Error in placeBomb:', error);
+            }
+            
+            return true;
+        }
+        
+        return false;
     }
     
     // Handle movement-specific keys (WASD + Arrow keys)
@@ -391,19 +440,80 @@ export default class Map {
     }
 
     // Add this new method to your Map class (after createCharacterSprite method)
-    renderCellContent(cellType) {
+    renderCellContent(cellType, x, y) {
+        const children = [];
+        
+        // Debug map updates
+        if (cellType === 'empty' && this.lastCellType && this.lastCellType[`${x},${y}`] === 'block') {
+            console.log('📦 BLOCK: Cell', x, y, 'changed from block to empty (destroyed!)');
+        }
+        
+        // Store cell type for comparison
+        if (!this.lastCellType) this.lastCellType = {};
+        this.lastCellType[`${x},${y}`] = cellType;
+        
+        // Base cell rendering
         switch(cellType) {
             case 'wall':
-                // No emoji - pure CSS brick design
-                return DOM.createElement('div', { class: 'wall-sprite' }, []);
+                children.push(DOM.createElement('div', { class: 'wall-sprite' }, []));
+                break;
             case 'block':
-                // No emoji - pure CSS design  
-                return DOM.createElement('div', { class: 'block-sprite' }, []);
-            case 'empty':
-                return null; // Empty green space
-            default:
-                return null;
+                children.push(DOM.createElement('div', { class: 'block-sprite' }, []));
+                break;
         }
+
+        // Check for bombs
+        if (this.bombController) {
+            const bomb = this.bombController.getBombAt(x, y);
+            if (bomb && !bomb.isExploded()) {
+                children.push(DOM.createElement('div', {
+                    style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 30px; z-index: 5; background: rgba(255,0,0,0.1);'
+                }, ['💣']));
+                
+                console.log('💣 BOMB: Rendering bomb', bomb.id, 'at', x, y, 'by player', bomb.playerId);
+            }
+
+            // Check for explosions
+            if (this.bombController.isPositionInExplosion(x, y)) {
+                children.push(DOM.createElement('div', {
+                    style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 30px; z-index: 10; background: rgba(255,140,0,0.8);'
+                }, ['💥']));
+                
+                console.log('💥 EXPLOSION: Rendering explosion at', x, y);
+            }
+        }
+
+        if (children.length === 0 && cellType === 'empty') {
+            return null;
+        }
+
+        return DOM.createElement('div', { 
+            class: `cell-content ${cellType}`,
+            style: 'position: relative; width: 100%; height: 100%;'
+        }, children);
+    }
+
+    // Add bomb rendering method:
+    renderBomb(bomb) {
+        const imageName = bomb.getStageImageName();
+        if (!imageName) return null; // Bomb has exploded
+        
+        return DOM.createElement('img', {
+            src: `art-resources/bomb-png/${imageName}`,
+            style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5;',
+            alt: 'Bomb',
+            class: 'bomb-sprite'
+        });
+    }
+
+    // Add explosion rendering method:
+    renderExplosion() {
+        return DOM.createElement('img', {
+            src: 'art-resources/bomb-png/explosion.png', 
+            style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10;',
+            alt: 'Explosion',
+            class: 'explosion-sprite'
+        });
     }
 
     // Render the map
@@ -411,22 +521,20 @@ export default class Map {
         const state = this.gameState.getState();
         this.players = state.players || [];
         
-        // Handle map loading
-        if (!this.mapGrid) {
-            if (window.gameData && window.gameData.mapGrid) {
-                console.log('🗺️ CLIENT: Using server-provided map from window.gameData');
-                this.mapGrid = window.gameData.mapGrid;
-                this.waitingForServerMap = false;
-                this.gameState.setState({ mapGrid: this.mapGrid });
-            } else if (state.mapGrid) {
-                console.log('🗺️ CLIENT: Using mapGrid from gameState');
+        // Handle map loading and updates
+        if (!this.mapGrid || this.mapGrid !== state.mapGrid) {
+            if (state.mapGrid) {
+                console.log('🗺️ MAP: Updating map grid (blocks may have been destroyed)');
                 this.mapGrid = state.mapGrid;
-                this.waitingForServerMap = false;
+            } else if (window.gameData && window.gameData.mapGrid) {
+                console.log('🗺️ MAP: Using server-provided map from window.gameData');
+                this.mapGrid = window.gameData.mapGrid;
+                this.gameState.setState({ mapGrid: this.mapGrid });
             } else if (!this.waitingForServerMap) {
-                console.log('🗺️ CLIENT: Generating fallback map');
+                console.log('🗺️ MAP: Generating fallback map');
                 this.mapGrid = this.generateMap();
             } else {
-                console.log('🗺️ CLIENT: Waiting for server map...');
+                console.log('🗺️ MAP: Waiting for server map...');
                 return this.renderLoadingMap();
             }
         }
@@ -482,7 +590,7 @@ export default class Map {
                                     style: 'position: relative; display: flex; align-items: center; justify-content: center;'
                                 }, [
                                     // Render cell content (walls, blocks)
-                                    !playerAtPosition ? this.renderCellContent(cell) : null,
+                                    !playerAtPosition ? this.renderCellContent(cell, x, y) : null,
                                     // Render player if present (will be centered by flex)
                                     playerAtPosition ? this.createSimplePlayerSprite(playerAtPosition) : null
                                 ].filter(Boolean));
@@ -543,6 +651,10 @@ export default class Map {
         
         if (this.animationController) {
             this.animationController.destroy();
+        }
+
+        if (this.bombController) {
+            this.bombController.destroy();
         }
         
         // 🔧 FIX: Clean up framework event handlers properly

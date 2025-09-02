@@ -72,6 +72,11 @@ export default class AnimationController {
             this.renderCallback();
         }
 
+        // Update bombs every frame
+        if (this.map && this.map.bombController) {
+            this.map.bombController.update();
+        }
+
         // Continue animation loop
         this.animationFrame = requestAnimationFrame(() => this.animate());
     }
