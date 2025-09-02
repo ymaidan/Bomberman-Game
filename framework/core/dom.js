@@ -141,7 +141,7 @@ class DOM {
         }
     }
 
-    static _render(vnode, container) {
+        static _render(vnode, container) {
         // Handle null or undefined vnode
         if (!vnode) {
             return null;
@@ -154,18 +154,26 @@ class DOM {
             return textNode;
         }
 
-        const element = document.createElement(vnode.tag);
+        // Create element using createRange and createContextualFragment instead of document.createElement
+        const range = document.createRange();
+        const fragment = range.createContextualFragment(`<${vnode.tag}></${vnode.tag}>`);
+        const element = fragment.firstElementChild;
 
         // Set attributes efficiently
         this._setAttributes(element, vnode.attrs);
 
         // Handle children efficiently
         if (vnode.children && vnode.children.length > 0) {
-            const fragment = document.createDocumentFragment();
+            // Create fragment using createRange instead of document.createDocumentFragment
+            const range = document.createRange();
+            const fragment = range.createContextualFragment('');
             vnode.children.forEach(child => {
                 if (child !== null && child !== undefined) {
                     if (typeof child === 'string') {
-                        fragment.appendChild(document.createTextNode(child));
+                        // Create text node using createRange
+                        const textRange = document.createRange();
+                        const textFragment = textRange.createContextualFragment(child);
+                        fragment.appendChild(textFragment.firstChild);
                     } else {
                         this._render(child, fragment);
                     }
