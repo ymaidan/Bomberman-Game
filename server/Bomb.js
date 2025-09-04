@@ -148,7 +148,18 @@ class BombManager {
             affectedPlayers: affectedPlayers,
             timestamp: Date.now(),
             playerNickname: bomb.playerNickname,
-            mapGrid: room.mapGrid // Send updated map
+            mapGrid: room.mapGrid,
+            // ✅ IMPORTANT: Include updated player states
+            players: Array.from(room.players.values()).map(p => ({
+                id: p.id,
+                nickname: p.nickname,
+                x: p.x,
+                y: p.y,
+                lives: p.lives,
+                isEliminated: p.isEliminated,
+                playerNumber: p.playerNumber,
+                facing: p.facing
+            }))
         });
 
         console.log(`✅ BOMB: Explosion broadcasted to all players in room ${roomId}`);
@@ -255,29 +266,131 @@ class BombManager {
      */
     handlePlayerDamage(explosionPattern, room) {
         const affectedPlayers = [];
+        const playersToEliminate = [];
 
         for (const cell of explosionPattern) {
             const player = room.getPlayerAtPosition(cell.x, cell.y);
-            if (player) {
+            if (player && player.lives > 0) {
                 // Player is in explosion - handle damage
                 console.log(`💀 BOMB: Player ${player.nickname} caught in explosion at (${cell.x},${cell.y})`);
                 
-                // For now, just log. Later implement:
-                // - Reduce player lives
-                // - Handle player elimination
-                // - Respawn logic
+                // Reduce player lives
+                player.lives -= 1;
+                console.log(`💔 BOMB: Player ${player.nickname} now has ${player.lives} lives remaining`);
+                
+                // Check if player is eliminated
+                if (player.lives <= 0) {
+                    console.log(`☠️ BOMB: Player ${player.nickname} has been eliminated!`);
+                    player.isEliminated = true;
+                    playersToEliminate.push(player);
+                    
+                    // Move player to a safe position or make them a spectator
+                    this.handlePlayerElimination(player, room);
+                } else {
+                    // Respawn player at their corner position if they still have lives
+                    this.respawnPlayer(player, room);
+                }
                 
                 affectedPlayers.push({
                     playerId: player.id,
                     nickname: player.nickname,
                     x: cell.x,
                     y: cell.y,
-                    damage: 1
+                    damage: 1,
+                    livesRemaining: player.lives,
+                    isEliminated: player.lives <= 0
                 });
             }
         }
 
+        // Broadcast player damage events
+        this.broadcastPlayerDamage(affectedPlayers, room.roomId);
+        
+        // Check if game should end
+        if (playersToEliminate.length > 0) {
+            this.checkGameEndCondition(room);
+        }
+
         return affectedPlayers;
+    }
+
+    /**
+     * Handle player elimination
+     */
+    handlePlayerElimination(player, room) {
+        // Mark player as eliminated
+        player.isEliminated = true;
+        player.isAlive = false;
+        
+        // Move eliminated player off the map or to a spectator position
+        player.x = -1;
+        player.y = -1;
+        
+        console.log(`🪦 GAME: Player ${player.nickname} has been eliminated from the game`);
+    }
+
+    /**
+     * Respawn player at their corner position
+     */
+    respawnPlayer(player, room) {
+        // Find player's original corner position
+        const playerIndex = player.playerNumber - 1;
+        const cornerPosition = room.cornerPositions[playerIndex];
+        
+        if (cornerPosition) {
+            player.x = cornerPosition.x;
+            player.y = cornerPosition.y;
+            player.facing = cornerPosition.facing;
+            
+            console.log(`🔄 GAME: Player ${player.nickname} respawned at corner (${player.x},${player.y})`);
+        }
+    }
+
+    /**
+     * Broadcast player damage to all players in room
+     */
+    broadcastPlayerDamage(affectedPlayers, roomId) {
+        if (affectedPlayers.length > 0) {
+            this.io.to(roomId).emit('PLAYER_DAMAGED', {
+                affectedPlayers: affectedPlayers,
+                timestamp: Date.now()
+            });
+            
+            console.log(`📢 BOMB: Player damage broadcasted to room ${roomId}`);
+        }
+    }
+
+    /**
+     * Check if game should end (only one player remaining)
+     */
+    checkGameEndCondition(room) {
+        const alivePlayers = Array.from(room.players.values()).filter(player => 
+            !player.isEliminated && player.lives > 0
+        );
+        
+        console.log(`🎯 GAME: ${alivePlayers.length} players remaining alive`);
+        
+        if (alivePlayers.length <= 1) {
+            // Game should end
+            room.gameState = 'finished';
+            
+            const winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
+            
+            this.io.to(room.roomId).emit('GAME_END', {
+                winner: winner ? {
+                    id: winner.id,
+                    nickname: winner.nickname,
+                    playerNumber: winner.playerNumber
+                } : null,
+                reason: winner ? 'last_player_standing' : 'all_eliminated',
+                gameEndTime: Date.now()
+            });
+            
+            console.log(`🏆 GAME: Game ended in room ${room.roomId}. Winner: ${winner ? winner.nickname : 'None'}`);
+            
+            // Clear all active bombs for this room
+            this.clearRoomBombs(room.roomId);
+        }
     }
 
     /**

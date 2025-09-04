@@ -30,7 +30,7 @@ export default class Map {
         
         // Initialize bomb controller
         this.bombController = new BombController(this.networkManager, this.gameState);
-        console.log('💣 MAP: Bomb controller initialized');
+        console.log('💣 MAP: BombController initialized');
         
         // Add bomb updates to AnimationController reference:
         this.animationController.map = this; // Give AnimationController access to this map instance
@@ -231,6 +231,41 @@ export default class Map {
         
         // Enable movement when the game is in playing state
         this.enableMovement();
+
+        // Listen for player damage - ADD MORE DEBUGGING
+        this.networkManager.on('playerDamaged', (data) => {
+            console.log('💥 MAP: RECEIVED PLAYER_DAMAGED EVENT:', data);
+            console.log('💥 MAP: Affected players:', data.affectedPlayers);
+            this.handlePlayerDamage(data);
+        });
+
+        // Listen for game end
+        this.networkManager.on('gameEnd', (data) => {
+            console.log('🏁 MAP: Game ended:', data);
+            this.handleGameEnd(data);
+        });
+
+        // Listen for bomb explosions to handle player damage
+        this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
+            console.log('💥 MAP: BOMB_EXPLODED received in Map.js:', data);
+            console.log('💥 MAP: Explosion pattern:', data.pattern);
+            console.log('💥 MAP: Explosion center:', data.centerX, data.centerY);
+            
+            // Handle player damage if any players were affected
+            if (data.affectedPlayers && data.affectedPlayers.length > 0) {
+                console.log('💥 MAP: Found affected players in bomb explosion:', data.affectedPlayers);
+                // Handle player damage directly from bomb explosion
+                this.handlePlayerDamage({
+                    affectedPlayers: data.affectedPlayers,
+                    timestamp: data.timestamp
+                });
+            }
+            
+            // Force a re-render to show explosion effects
+            setTimeout(() => {
+                this.triggerReRender();
+            }, 50);
+        });
     }
     
     // Enable movement controller
@@ -473,13 +508,30 @@ export default class Map {
                 console.log('💣 BOMB: Rendering bomb', bomb.id, 'at', x, y, 'by player', bomb.playerId);
             }
 
-            // Check for explosions
+            // Check for explosions - ENHANCED
             if (this.bombController.isPositionInExplosion(x, y)) {
                 children.push(DOM.createElement('div', {
-                    style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 30px; z-index: 10; background: rgba(255,140,0,0.8);'
+                    class: 'explosion-effect',
+                    style: `
+                        position: absolute; 
+                        top: 0; 
+                        left: 0; 
+                        width: 100%; 
+                        height: 100%; 
+                        display: flex; 
+                        align-items: center; 
+                        justify-content: center; 
+                        font-size: 35px; 
+                        z-index: 10; 
+                        background: radial-gradient(circle, rgba(255,140,0,0.9) 0%, rgba(255,0,0,0.7) 50%, rgba(255,140,0,0.5) 100%);
+                        animation: explosionPulse 0.8s ease-out;
+                        border-radius: 50%;
+                        box-shadow: 0 0 20px rgba(255,140,0,0.8);
+                    `
                 }, ['💥']));
                 
-                console.log('💥 EXPLOSION: Rendering explosion at', x, y);
+                // Remove the excessive logging that causes performance issues
+                // console.log(`💥 EXPLOSION: Rendering explosion at ${x} ${y}`);
             }
         }
 
@@ -612,7 +664,7 @@ export default class Map {
                                     `👤 ${player.nickname} (${player.character.name})`
                                 ]),
                                 DOM.createElement('div', { class: 'player-details' }, [
-                                    `Position: (${player.x},${player.y}) | Facing: ${player.facing} | Lives: ${player.lives}`
+                                    `Position: (${player.x},${player.y}) | Facing: ${player.facing} | Lives: ${player.lives}${player.isEliminated ? ' (ELIMINATED)' : ''}`
                                 ])
                             ])
                         )
@@ -662,5 +714,343 @@ export default class Map {
         console.log('🔧 MAP: Framework unified keyboard handler cleaned up');
         
         console.log('🗑️ MAP: Map component destroyed');
+    }
+
+    /**
+     * Handle player damage events
+     */
+    handlePlayerDamage(data) {
+        console.log('💥 MAP: Processing player damage:', data);
+        
+        const state = this.gameState.getState();
+        
+        // Create a map for quick lookup
+        const damageMap = new Map();
+        data.affectedPlayers.forEach(dp => {
+            damageMap.set(dp.playerId, dp);
+        });
+        
+        const updatedPlayers = state.players.map(player => {
+            const damagedPlayer = damageMap.get(player.id);
+            if (damagedPlayer) {
+                console.log(`💔 ${player.nickname}: ${player.lives} -> ${damagedPlayer.livesRemaining} lives`);
+                
+                // Update player state
+                const updatedPlayer = {
+                    ...player,
+                    lives: damagedPlayer.livesRemaining,
+                    isEliminated: damagedPlayer.isEliminated
+                };
+
+                // If not eliminated, respawn at starting position
+                if (!damagedPlayer.isEliminated) {
+                    const playerIndex = player.playerNumber - 1;
+                    const cornerPosition = [
+                        {x: 1, y: 1}, // Top-left
+                        {x: 13, y: 1}, // Top-right  
+                        {x: 1, y: 11}, // Bottom-left
+                        {x: 13, y: 11} // Bottom-right
+                    ][playerIndex];
+                    
+                    if (cornerPosition) {
+                        updatedPlayer.x = cornerPosition.x;
+                        updatedPlayer.y = cornerPosition.y;
+                        console.log(`🔄 Respawning ${player.nickname} at (${updatedPlayer.x}, ${updatedPlayer.y})`);
+                    }
+                } else {
+                    // Move eliminated player off map
+                    updatedPlayer.x = -1;
+                    updatedPlayer.y = -1;
+                    console.log(`💀 Eliminating ${player.nickname}`);
+                }
+                
+                return updatedPlayer;
+            }
+            return player;
+        });
+
+        // Update game state with new player data
+        this.gameState.setState({
+            ...state,
+            players: updatedPlayers
+        });
+
+        // Show damage effects and messages
+        this.showPlayerDamageEffects(data.affectedPlayers);
+        
+        // Log current player states for debugging
+        console.log('🎮 Updated player states:', updatedPlayers.map(p => 
+            `${p.nickname}: ${p.lives} lives, pos(${p.x},${p.y}), eliminated: ${p.isEliminated}`
+        ));
+        
+        // Force re-render to update the UI immediately
+        this.triggerReRender();
+        
+        // Additional force update for the player details panel
+        setTimeout(() => {
+            this.triggerReRender();
+        }, 100);
+    }
+
+    /**
+     * Handle game end events
+     */
+    handleGameEnd(data) {
+        console.log('🏆 MAP: Handling game end', data);
+        
+        // Update game state
+        const state = this.gameState.getState();
+        this.gameState.setState({
+            ...state,
+            gamePhase: 'finished',
+            winner: data.winner
+        });
+
+        // Show game end screen
+        this.showGameEndScreen(data);
+    }
+
+    /**
+     * Show player damage effects
+     */
+    showPlayerDamageEffects(affectedPlayers) {
+        affectedPlayers.forEach(player => {
+            // Show damage message
+            this.showDamageMessage(player);
+            
+            // Show elimination message if player is eliminated
+            if (player.isEliminated) {
+                setTimeout(() => {
+                    this.showEliminationMessage(player);
+                }, 500); // Delay elimination message slightly
+            }
+        });
+    }
+
+    /**
+     * Show damage message - using native DOM for reliability
+     */
+    showDamageMessage(player) {
+        const message = document.createElement('div');
+        message.style.cssText = `
+            position: fixed;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 1000;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.3);
+            animation: slideDown 0.3s ease-out;
+        `;
+        message.textContent = `💔 ${player.nickname} lost a life! Lives: ${player.livesRemaining}`;
+
+        document.body.appendChild(message);
+
+        // Remove message after 2.5 seconds
+        setTimeout(() => {
+            if (message.parentNode) {
+                message.style.animation = 'fadeOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (message.parentNode) {
+                        message.parentNode.removeChild(message);
+                    }
+                }, 300);
+            }
+        }, 2500);
+    }
+
+    /**
+     * Show elimination message - using native DOM for reliability
+     */
+    showEliminationMessage(player) {
+        const message = document.createElement('div');
+        message.style.cssText = `
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #8B0000, #4B0000);
+            color: white;
+            padding: 30px 40px;
+            border-radius: 15px;
+            font-size: 32px;
+            font-weight: bold;
+            z-index: 2000;
+            text-align: center;
+            border: 4px solid #ff4444;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+            animation: bounceIn 0.6s ease-out;
+        `;
+        message.textContent = `💀 ${player.nickname} has been eliminated!`;
+
+        document.body.appendChild(message);
+
+        // Remove message after 3 seconds
+        setTimeout(() => {
+            if (message.parentNode) {
+                message.style.animation = 'fadeOut 0.5s ease-out';
+                setTimeout(() => {
+                    if (message.parentNode) {
+                        message.parentNode.removeChild(message);
+                    }
+                }, 500);
+            }
+        }, 3000);
+    }
+
+    /**
+     * Show game end screen
+     */
+    showGameEndScreen(data) {
+        const winner = data.winner;
+        const messageText = winner 
+            ? `🏆 ${winner.nickname} Wins!`
+            : '💀 No Winner - All Players Eliminated!';
+
+        // Use native DOM for the game end screen since it's a popup overlay
+        const gameEndScreen = document.createElement('div');
+        gameEndScreen.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0,0,0,0.9), rgba(20,20,50,0.9));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            z-index: 3000;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.8s ease-in;
+        `;
+
+        // Create message element
+        const messageElement = document.createElement('div');
+        messageElement.style.cssText = `
+            font-size: 56px;
+            margin-bottom: 30px;
+            text-align: center;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+            color: ${winner ? '#FFD700' : '#FF6B6B'};
+        `;
+        messageElement.textContent = messageText;
+
+        // Create subtitle
+        const subtitleElement = document.createElement('div');
+        subtitleElement.style.cssText = `
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #CCCCCC;
+        `;
+        subtitleElement.textContent = winner ? 'Congratulations!' : 'Better luck next time!';
+
+        // Create button
+        const buttonElement = document.createElement('button');
+        buttonElement.style.cssText = `
+            padding: 15px 30px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        `;
+        buttonElement.textContent = 'Return to Lobby';
+        
+        // Add hover effects
+        buttonElement.addEventListener('mouseenter', () => {
+            buttonElement.style.background = 'linear-gradient(135deg, #0056b3, #004494)';
+            buttonElement.style.transform = 'scale(1.05)';
+        });
+        buttonElement.addEventListener('mouseleave', () => {
+            buttonElement.style.background = 'linear-gradient(135deg, #007bff, #0056b3)';
+            buttonElement.style.transform = 'scale(1)';
+        });
+        
+        buttonElement.onclick = () => {
+            window.location.reload();
+        };
+
+        // Append all elements
+        gameEndScreen.appendChild(messageElement);
+        gameEndScreen.appendChild(subtitleElement);
+        gameEndScreen.appendChild(buttonElement);
+
+        // Add to body
+        document.body.appendChild(gameEndScreen);
+
+        console.log('🎉 Game end screen displayed successfully');
+    }
+
+    /**
+     * Render player info panel showing lives
+     */
+    renderPlayerInfoPanel() {
+        const state = this.gameState.getState();
+        const players = state.players || [];
+        
+        if (players.length === 0) return null;
+
+        const playerInfos = players.map(player => {
+            const livesDisplay = '❤️'.repeat(Math.max(0, player.lives)) + 
+                               '💔'.repeat(Math.max(0, 3 - player.lives));
+            
+            const statusClass = player.isEliminated ? 'eliminated' : 'alive';
+            
+            return DOM.createElement('div', {
+                class: `player-info ${statusClass}`,
+                style: `
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    padding: 8px 12px;
+                    margin: 4px 0;
+                    background: ${player.isEliminated ? 'rgba(139,0,0,0.3)' : 'rgba(0,0,0,0.7)'};
+                    border-radius: 6px;
+                    color: white;
+                    font-size: 14px;
+                `
+            }, [
+                DOM.createElement('span', {}, [`👤 ${player.nickname}`]),
+                DOM.createElement('span', {}, [livesDisplay]),
+                DOM.createElement('span', {
+                    style: 'font-size: 12px; opacity: 0.8;'
+                }, [player.isEliminated ? 'ELIMINATED' : `(${player.x},${player.y})`])
+            ]);
+        });
+
+        return DOM.createElement('div', {
+            class: 'player-info-panel',
+            style: `
+                position: fixed;
+                top: 10px;
+                right: 10px;
+                background: rgba(0,0,0,0.8);
+                padding: 15px;
+                border-radius: 10px;
+                min-width: 250px;
+                z-index: 100;
+                backdrop-filter: blur(5px);
+            `
+        }, [
+            DOM.createElement('h4', {
+                style: 'color: white; margin: 0 0 10px 0; text-align: center;'
+            }, ['Players']),
+            ...playerInfos
+        ]);
     }
 }

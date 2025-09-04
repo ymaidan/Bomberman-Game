@@ -48,12 +48,14 @@ class GameRoom {
             corner: position.corner,
             x: position.x,
             y: position.y,
-            lives: 3,
+            lives: 3, // ✅ Each player starts with 3 lives
             speed: 1,
             bombCount: 1,
             bombRange: 1,
             joindAt: new Date(),
             isReady: false,
+            isEliminated: false, // ✅ Track elimination status
+            isAlive: true, // ✅ Track if player is alive
         });
         return true; // Player added successfully
     }
@@ -351,6 +353,47 @@ class GameRoom {
     // Keep the old method for reference but rename it
     canStartGameIfAllReady() {
         return this.players.size >= 2 && Array.from(this.players.values()).every(player => player.isReady);
+    }
+
+    /**
+     * Get all alive players
+     */
+    getAlivePlayers() {
+        return Array.from(this.players.values()).filter(player => 
+            !player.isEliminated && player.lives > 0
+        );
+    }
+
+    /**
+     * Get eliminated players
+     */
+    getEliminatedPlayers() {
+        return Array.from(this.players.values()).filter(player => 
+            player.isEliminated || player.lives <= 0
+        );
+    }
+
+    /**
+     * Reset player states for a new game
+     */
+    resetPlayerStates() {
+        for (const player of this.players.values()) {
+            const playerIndex = player.playerNumber - 1;
+            const cornerPosition = this.cornerPositions[playerIndex];
+            
+            // Reset player to initial state
+            player.lives = 3;
+            player.isEliminated = false;
+            player.isAlive = true;
+            player.x = cornerPosition.x;
+            player.y = cornerPosition.y;
+            player.facing = cornerPosition.facing;
+            player.speed = 1;
+            player.bombCount = 1;
+            player.bombRange = 1;
+        }
+        
+        console.log(`🔄 GAME: Reset all player states in room ${this.roomId}`);
     }
 }
 

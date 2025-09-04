@@ -117,6 +117,17 @@ export default class NetworkManager {
             this.emit('playerMove', data)
         })
 
+        // Add these new event handlers in the setupGameEventHandlers method
+        this.socket.on(this.messageTypes.PLAYER_DAMAGED, (data) => {
+            console.log('💥 Received player damage:', data);
+            this.emit('playerDamaged', data);
+        });
+
+        // Handle game end events
+        this.socket.on(this.messageTypes.GAME_END, (data) => {
+            console.log('🏁 Game ended:', data);
+            this.emit('gameEnd', data);
+        });
     }
 
     // Join a room with nickname

@@ -196,9 +196,10 @@ export default class BombController {
             }
         });
 
-        // Listen for bomb explosions
+        // Listen for bomb explosions - ONLY handle visual effects and bomb removal
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
             console.log('💥 EXPLOSION: Received BOMB_EXPLODED from server:', data);
+            
             // Set bomb isActive to false in game state bombs array
             if (data.bombId) {
                 const state = this.gameState.getState();
@@ -225,28 +226,12 @@ export default class BombController {
                     ...currentState,
                     mapGrid: data.mapGrid
                 });
-                console.log('📦 MAP: Map updated, destroyed blocks should be gone');
             }
 
-            // Create explosion visual effect
-            if (data.pattern && data.pattern.length > 0) {
-                const explosion = {
-                    id: `explosion_${data.bombId}`,
-                    cells: data.pattern,
-                    startTime: Date.now(),
-                    destroyedBlocks: data.destroyedBlocks || []
-                };
-                this.explosions.set(explosion.id, explosion);
-                console.log('💥 EXPLOSION: Created visual effect for', explosion.cells.length, 'cells');
-                // Remove explosion effect after animation
-                setTimeout(() => {
-                    this.explosions.delete(explosion.id);
-                    console.log('💥 EXPLOSION: Removed visual effect');
-                    this.triggerReRender();
-                }, 1000);
-            }
-
-            // Trigger re-render immediately to show changes
+            // Handle explosion effects - ONLY handle visual effects here
+            this.handleExplosionEffects(data);
+            
+            // Trigger re-render
             this.triggerReRender();
         });
 
@@ -255,11 +240,14 @@ export default class BombController {
             console.log('💣 BOMB: Connected to server');
         });
 
+        // Listen for disconnection events
         this.networkManager.socket.on('disconnect', () => {
             console.log('💣 BOMB: Disconnected from server');
+            this.bombs.clear();
+            this.explosions.clear();
         });
 
-        console.log('💣 BOMB: Network listeners setup complete');
+        console.log('💣 BOMB: Network listeners set up successfully');
     }
 
     getBombAt(x, y) {
@@ -268,10 +256,53 @@ export default class BombController {
         );
     }
 
+    /**
+     * Handle explosion effects (fixed)
+     */
+    handleExplosionEffects(data) {
+        console.log('💥 BOMB: Handling explosion effects:', data);
+        
+        // Store explosion data for rendering with correct structure
+        const explosionId = `explosion_${Date.now()}`;
+        const explosionData = {
+            pattern: data.pattern,
+            cells: data.pattern, // Make sure cells points to the pattern
+            centerX: data.centerX,
+            centerY: data.centerY,
+            range: data.range,
+            timestamp: Date.now()
+        };
+        
+        this.explosions.set(explosionId, explosionData);
+        
+        console.log('💥 BOMB: Stored explosion data:', explosionData);
+        console.log('💥 BOMB: Active explosions:', this.explosions.size);
+
+        // Remove explosion after animation duration
+        setTimeout(() => {
+            this.explosions.delete(explosionId);
+            console.log('💥 BOMB: Removed explosion', explosionId);
+            this.triggerReRender();
+        }, 800);
+        
+        // Trigger immediate re-render to show explosion
+        this.triggerReRender();
+    }
+
+    /**
+     * Check if position is in any active explosion
+     */
     isPositionInExplosion(x, y) {
-        return Array.from(this.explosions.values()).some(explosion => 
-            explosion.cells && explosion.cells.some(cell => cell.x === x && cell.y === y)
-        );
+        const inExplosion = Array.from(this.explosions.values()).some(explosion => {
+            if (!explosion.cells) return false;
+            return explosion.cells.some(cell => cell.x === x && cell.y === y);
+        });
+        
+        if (inExplosion) {
+            console.log(`💥 EXPLOSION: Position (${x},${y}) is in explosion`);
+        }
+        
+        return inExplosion;
     }
 
     update() {
