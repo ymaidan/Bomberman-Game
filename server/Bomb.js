@@ -351,12 +351,35 @@ class BombManager {
      */
     broadcastPlayerDamage(affectedPlayers, roomId) {
         if (affectedPlayers.length > 0) {
+            // First send the damage event
             this.io.to(roomId).emit('PLAYER_DAMAGED', {
                 affectedPlayers: affectedPlayers,
                 timestamp: Date.now()
             });
             
             console.log(`📢 BOMB: Player damage broadcasted to room ${roomId}`);
+            
+            // ALSO send immediate player state update
+            const room = this.roomManager.getRoom(roomId);
+            if (room) {
+                this.io.to(roomId).emit('PLAYER_STATE_UPDATE', {
+                    players: Array.from(room.players.values()).map(p => ({
+                        id: p.id,
+                        nickname: p.nickname,
+                        x: p.x,
+                        y: p.y,
+                        lives: p.lives,
+                        isEliminated: p.isEliminated,
+                        playerNumber: p.playerNumber,
+                        facing: p.facing,
+                        character: p.character,
+                        sprite: p.sprite
+                    })),
+                    timestamp: Date.now()
+                });
+                
+                console.log(`🔄 BOMB: Player state update sent to room ${roomId}`);
+            }
         }
     }
 

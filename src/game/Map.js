@@ -24,9 +24,28 @@ export default class Map {
         // this.animationController.setAnimationSpeed(8);
         console.log('🎬 MAP: Animation controller initialized');
         
-        // Initialize chat component with animation controller reference
-        this.chat = new Chat(this.networkManager, this.animationController);
-        console.log('🗺️ MAP: Chat component initialized with animation controller');
+        // Initialize chat component with proper error handling
+        try {
+            if (!this.networkManager) {
+                console.warn('🗺️ MAP: NetworkManager not available, creating dummy chat');
+                this.chat = {
+                    render: () => null,
+                    toggleChat: () => {},
+                    isVisible: false
+                };
+            } else {
+                this.chat = new Chat(this.networkManager, this.animationController);
+                console.log('🗺️ MAP: Chat component initialized with animation controller');
+            }
+        } catch (error) {
+            console.error('❌ MAP: Failed to initialize Chat component:', error);
+            // Create a dummy chat component to prevent errors
+            this.chat = {
+                render: () => null,
+                toggleChat: () => {},
+                isVisible: false
+            };
+        }
         
         // Initialize bomb controller
         this.bombController = new BombController(this.networkManager, this.gameState);
@@ -232,7 +251,7 @@ export default class Map {
         // Enable movement when the game is in playing state
         this.enableMovement();
 
-        // Listen for player damage - ADD MORE DEBUGGING
+        // Listen for player damage events
         this.networkManager.on('playerDamaged', (data) => {
             console.log('💥 MAP: RECEIVED PLAYER_DAMAGED EVENT:', data);
             console.log('💥 MAP: Affected players:', data.affectedPlayers);
@@ -245,15 +264,13 @@ export default class Map {
             this.handleGameEnd(data);
         });
 
-        // Listen for bomb explosions to handle player damage
+        // Listen for bomb explosions to handle player damage - ONLY IN MAP.JS
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
             console.log('💥 MAP: BOMB_EXPLODED received in Map.js:', data);
-            console.log('💥 MAP: Explosion pattern:', data.pattern);
-            console.log('💥 MAP: Explosion center:', data.centerX, data.centerY);
             
             // Handle player damage if any players were affected
             if (data.affectedPlayers && data.affectedPlayers.length > 0) {
-                console.log('💥 MAP: Found affected players in bomb explosion:', data.affectedPlayers);
+                console.log('💥 MAP: Processing affected players:', data.affectedPlayers);
                 // Handle player damage directly from bomb explosion
                 this.handlePlayerDamage({
                     affectedPlayers: data.affectedPlayers,
@@ -261,10 +278,33 @@ export default class Map {
                 });
             }
             
-            // Force a re-render to show explosion effects
+            // Also update player positions if included in the explosion data
+            if (data.players) {
+                console.log('💥 MAP: Updating player positions from explosion data');
+                const state = this.gameState.getState();
+                this.gameState.setState({
+                    ...state,
+                    players: data.players
+                });
+            }
+            
+            // Force a re-render to show explosion effects and updated player states
             setTimeout(() => {
                 this.triggerReRender();
             }, 50);
+        });
+
+        // Listen for immediate player state updates
+        this.networkManager.socket.on('PLAYER_STATE_UPDATE', (data) => {
+            console.log('🔄 MAP: PLAYER_STATE_UPDATE received:', data);
+            const state = this.gameState.getState();
+            this.gameState.setState({
+                ...state,
+                players: data.players
+            });
+            
+            // Force immediate re-render
+            this.triggerReRender();
         });
     }
     
@@ -395,28 +435,33 @@ export default class Map {
 
     // 🔧 NEW: Simple player sprite that uses the cell's flex centering
     createSimplePlayerSprite(player) {
-        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
+        const info = this.getPlayerCharacterInfo(player);
+        const spritePath = `./art-resources/characters-pngs/${info.sprite}-${info.facing}.png`;
         
         return DOM.createElement('div', {
-            class: `simple-player-sprite player-${player.playerNumber}`,
+            class: `simple-player-sprite player-${player.playerNumber || 1}`,
             'data-player-id': player.id,
-            'data-character': player.character,
-            'data-facing': player.facing,
+            'data-character': info.characterName,
+            'data-facing': info.facing,
             style: 'width: 36px; height: 36px; z-index: 10; position: relative;',
             key: `player-${player.id}` // Key for efficient DOM updates
         }, [
             DOM.createElement('img', {
                 src: spritePath,
-                alt: `${player.character.name} facing ${player.facing}`, 
+                alt: `${info.characterName} facing ${info.facing}`, 
                 class: 'character-image',
-                style: 'width: 100%; height: 100%; object-fit: contain;'
+                style: 'width: 100%; height: 100%; object-fit: contain;',
+                onerror: function() {
+                    // Fallback to default sprite if image fails to load
+                    this.src = './art-resources/characters-pngs/melvis-down.png';
+                }
             }, []),
 
             DOM.createElement('div', {
                 class: 'player-name-overlay',
                 style: 'position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(0,0,0,0.7); color: white; padding: 2px 4px; border-radius: 3px; white-space: nowrap;'
-            }, [player.nickname])
-        ])
+            }, [info.nickname])
+        ]);
     }
 
     // 🔧 NEW: Animated player sprite with CSS transforms for smooth movement
@@ -571,7 +616,23 @@ export default class Map {
     // Render the map
     render() {
         const state = this.gameState.getState();
-        this.players = state.players || [];
+        this.players = Array.isArray(state.players) ? state.players : [];
+        
+        // Filter out any invalid player objects
+        this.players = this.players.filter(player => 
+            player && 
+            typeof player === 'object' && 
+            player.id && 
+            player.nickname
+        );
+        
+        console.log('🗺️ MAP: Rendering with validated players:', this.players.map(p => ({ 
+            name: p.nickname || 'Unknown', 
+            character: p.character?.name || p.sprite || 'Unknown', 
+            position: `(${p.x || 0},${p.y || 0})`, 
+            facing: p.facing || 'down',
+            lives: p.lives || 0
+        })));
         
         // Handle map loading and updates
         if (!this.mapGrid || this.mapGrid !== state.mapGrid) {
@@ -594,13 +655,6 @@ export default class Map {
         if (!this.mapGrid) {
             return this.renderLoadingMap();
         }
-        
-        console.log('🗺️ MAP: Rendering with players:', this.players.map(p => ({ 
-            name: p.nickname, 
-            character: p.character, 
-            position: `(${p.x},${p.y})`, 
-            facing: p.facing 
-        })));
         
         // Start animation controller if not running
         if (!this.animationController.isRunning) {
@@ -655,19 +709,42 @@ export default class Map {
                 DOM.createElement('div', { class: 'game-sidebar' }, [
                     DOM.createElement('div', { class: 'players-list' }, [
                         DOM.createElement('h3', {}, ['Players:']),
-                        ...this.players.map(player => 
-                            DOM.createElement('div', { 
-                                class: `player-info player-${player.playerNumber}`,
-                                style: `border-left: 4px solid var(--player-${player.playerNumber}-color, #ccc); padding-left: 8px; margin: 4px 0;`
+                        ...this.players.map(player => {
+                            const info = this.getPlayerCharacterInfo(player);
+                            
+                            return DOM.createElement('div', { 
+                                class: `player-info player-${player.playerNumber || 1}`,
+                                style: `border-left: 4px solid var(--player-${player.playerNumber || 1}-color, #ccc); padding-left: 8px; margin: 4px 0;`
                             }, [
                                 DOM.createElement('div', { class: 'player-main-info' }, [
-                                    `👤 ${player.nickname} (${player.character.name})`
+                                    `👤 ${info.nickname} (${info.characterName})`
                                 ]),
                                 DOM.createElement('div', { class: 'player-details' }, [
-                                    `Position: (${player.x},${player.y}) | Facing: ${player.facing} | Lives: ${player.lives}${player.isEliminated ? ' (ELIMINATED)' : ''}`
+                                    DOM.createElement('div', {
+                                        style: 'display: flex; justify-content: space-between; align-items: center; padding: 5px 0;'
+                                    }, [
+                                        DOM.createElement('span', {}, [`Position: (${info.x},${info.y}) | Facing: ${info.facing}`]),
+                                        DOM.createElement('div', {
+                                            style: 'display: flex; align-items: center;'
+                                        }, [
+                                            DOM.createElement('span', { 
+                                                style: `
+                                                    margin-right: 10px; 
+                                                    font-weight: bold;
+                                                    color: ${info.lives <= 1 ? '#ff4444' : info.lives <= 2 ? '#ffaa44' : '#44ff44'};
+                                                `,
+                                                // Force re-render key based on lives and timestamp
+                                                key: `lives-${player.id}-${info.lives}-${player.lastDamageTime || 0}`
+                                            }, [`Lives: ${info.lives}`]),
+                                            ...this.renderPlayerLivesIndicator(player),
+                                            info.isEliminated ? DOM.createElement('span', {
+                                                style: 'color: #ff4444; font-weight: bold; margin-left: 10px;'
+                                            }, ['💀 ELIMINATED']) : null
+                                        ].filter(Boolean))
+                                    ])
                                 ])
-                            ])
-                        )
+                            ]);
+                        })
                     ])
                 ])
             ]),
@@ -717,33 +794,38 @@ export default class Map {
     }
 
     /**
-     * Handle player damage events
+     * Handle player damage events with immediate UI updates
      */
     handlePlayerDamage(data) {
         console.log('💥 MAP: Processing player damage:', data);
+        console.log('💥 MAP: Affected players details:', data.affectedPlayers);
         
         const state = this.gameState.getState();
+        console.log('💥 MAP: Current player states before damage:', state.players.map(p => `${p.nickname}: ${p.lives} lives`));
         
-        // Create a map for quick lookup
-        const damageMap = new Map();
+        // Use window.Map to explicitly reference the built-in Map constructor
+        const damageMap = new window.Map();
         data.affectedPlayers.forEach(dp => {
             damageMap.set(dp.playerId, dp);
+            console.log(`💔 Damage data for ${dp.nickname}: lives ${dp.livesRemaining}, eliminated: ${dp.isEliminated}`);
         });
         
         const updatedPlayers = state.players.map(player => {
             const damagedPlayer = damageMap.get(player.id);
             if (damagedPlayer) {
-                console.log(`💔 ${player.nickname}: ${player.lives} -> ${damagedPlayer.livesRemaining} lives`);
+                console.log(`💔 Updating ${player.nickname}: ${player.lives} -> ${damagedPlayer.livesRemaining} lives`);
                 
-                // Update player state
+                // Update player state with immediate life change
                 const updatedPlayer = {
                     ...player,
                     lives: damagedPlayer.livesRemaining,
-                    isEliminated: damagedPlayer.isEliminated
+                    isEliminated: damagedPlayer.isEliminated,
+                    // Add timestamp to force UI updates
+                    lastDamageTime: Date.now()
                 };
 
                 // If not eliminated, respawn at starting position
-                if (!damagedPlayer.isEliminated) {
+                if (!damagedPlayer.isEliminated && damagedPlayer.livesRemaining > 0) {
                     const playerIndex = player.playerNumber - 1;
                     const cornerPosition = [
                         {x: 1, y: 1}, // Top-left
@@ -757,10 +839,11 @@ export default class Map {
                         updatedPlayer.y = cornerPosition.y;
                         console.log(`🔄 Respawning ${player.nickname} at (${updatedPlayer.x}, ${updatedPlayer.y})`);
                     }
-                } else {
+                } else if (damagedPlayer.isEliminated || damagedPlayer.livesRemaining <= 0) {
                     // Move eliminated player off map
                     updatedPlayer.x = -1;
                     updatedPlayer.y = -1;
+                    updatedPlayer.isEliminated = true;
                     console.log(`💀 Eliminating ${player.nickname}`);
                 }
                 
@@ -769,7 +852,9 @@ export default class Map {
             return player;
         });
 
-        // Update game state with new player data
+        // IMMEDIATE state update - this should trigger re-render
+        console.log('💥 MAP: Setting new player states immediately:', updatedPlayers.map(p => `${p.nickname}: ${p.lives} lives, eliminated: ${p.isEliminated}`));
+        
         this.gameState.setState({
             ...state,
             players: updatedPlayers
@@ -778,15 +863,14 @@ export default class Map {
         // Show damage effects and messages
         this.showPlayerDamageEffects(data.affectedPlayers);
         
-        // Log current player states for debugging
-        console.log('🎮 Updated player states:', updatedPlayers.map(p => 
-            `${p.nickname}: ${p.lives} lives, pos(${p.x},${p.y}), eliminated: ${p.isEliminated}`
-        ));
-        
-        // Force re-render to update the UI immediately
+        // CRITICAL: Force immediate UI updates
         this.triggerReRender();
         
-        // Additional force update for the player details panel
+        // Additional renders to ensure the UI catches up
+        setTimeout(() => {
+            this.triggerReRender();
+        }, 10);
+        
         setTimeout(() => {
             this.triggerReRender();
         }, 100);
@@ -1052,5 +1136,51 @@ export default class Map {
             }, ['Players']),
             ...playerInfos
         ]);
+    }
+
+    // Add this method to create a visual lives display:
+
+    renderPlayerLivesIndicator(player) {
+        const info = this.getPlayerCharacterInfo(player);
+        const hearts = [];
+        for (let i = 0; i < 3; i++) {
+            const isAlive = i < info.lives;
+            const heartStyle = isAlive 
+                ? 'color: #ff4444; font-size: 16px; margin-right: 2px; text-shadow: 0 0 4px #ff4444;'
+                : 'color: #333333; font-size: 16px; margin-right: 2px; opacity: 0.3;';
+            
+            hearts.push(DOM.createElement('span', {
+                style: heartStyle,
+                // Force re-render key
+                key: `heart-${player.id}-${i}-${info.lives}-${player.lastDamageTime || 0}`
+            }, [isAlive ? '❤️' : '🖤']));
+        }
+        return hearts;
+    }
+
+    // Method to safely get player character info
+    getPlayerCharacterInfo(player) {
+        // Handle missing or incomplete player data
+        const character = player.character || {};
+        const characterName = character.name || player.sprite || 'default';
+        const sprite = player.sprite || 'melvis';
+        const facing = player.facing || 'down';
+        const nickname = player.nickname || 'Unknown Player';
+        const lives = typeof player.lives === 'number' ? player.lives : 3;
+        const x = typeof player.x === 'number' ? player.x : 0;
+        const y = typeof player.y === 'number' ? player.y : 0;
+        const isEliminated = Boolean(player.isEliminated);
+        
+        return {
+            character,
+            characterName,
+            sprite,
+            facing,
+            nickname,
+            lives,
+            x,
+            y,
+            isEliminated
+        };
     }
 }

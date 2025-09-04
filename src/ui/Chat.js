@@ -76,6 +76,12 @@ export default class Chat {
     setupChatHandlers() {
         console.log('🔧 CHAT: Setting up chat handlers');
         
+        // Check if networkManager is available
+        if (!this.networkManager || !this.networkManager.on) {
+            console.warn('🔧 CHAT: NetworkManager not available or missing methods');
+            return;
+        }
+        
         this.networkManager.on('chatMessage', (data) => {
             console.log('📥 CHAT: Received message from NetworkManager:', data);
             
@@ -95,7 +101,8 @@ export default class Chat {
             
             // Update store with new message
             this.chatStore.setState({
-                messages: [...currentMessages, newMessage]
+                messages: [...currentMessages, newMessage],
+                unreadCount: this.isVisible ? 0 : this.chatStore.getState().unreadCount + 1
             });
             
             console.log('📝 CHAT: Store updated, total messages:', this.chatStore.getState().messages.length);
