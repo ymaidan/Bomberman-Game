@@ -52,7 +52,15 @@ export default class MovementController {
         
         // Calculate new position
         const newPosition = this.calculateNewPosition(currentPlayer, direction);
-        
+
+        // Validate move
+        if (!this.isValidMove(newPosition, state)) {
+            console.warn('🎮 MOVEMENT: Invalid move attempted');
+            return;
+        }
+
+        console.log('game state before move:', this.gameState.getState());
+
         console.log('🎮 MOVEMENT: Attempting move to:', `(${newPosition.x},${newPosition.y})`);
         
         // Send movement to server - server will handle all collision and push logic
@@ -98,8 +106,12 @@ export default class MovementController {
         
         // Check if the cell is walkable
         const cellType = mapGrid[newPosition.y][newPosition.x];
-        const isWalkable = cellType === 'empty';
-        
+        // check if there ia a bomb at the new position
+        const newGameState = this.gameState.getState();
+        const bombAtPosition = newGameState.bombs && newGameState.bombs.find(bomb => bomb.x === newPosition.x && bomb.y === newPosition.y && bomb.isActive !== false);
+        // const isWalkable = cellType === 'empty';
+        const isWalkable = cellType === 'empty' && !bombAtPosition;
+
         if (!isWalkable) {
             console.log('🚫 MOVEMENT: Cannot move to', newPosition.x, newPosition.y, 'cell type:', cellType);
         } else {

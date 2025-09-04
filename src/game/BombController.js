@@ -168,7 +168,6 @@ export default class BombController {
         // Listen for bomb placement - ANY player's bomb
         this.networkManager.socket.on('BOMB_PLACED', (data) => {
             console.log('💣 BOMB: Received BOMB_PLACED from server:', data);
-            
             if (data && data.bomb) {
                 // Create bomb from server data
                 const bomb = new Bomb({
@@ -182,11 +181,15 @@ export default class BombController {
                     timer: data.bomb.timer || 3000,
                     placedAt: data.bomb.placedAt || Date.now()
                 });
-                
                 this.bombs.set(bomb.id, bomb);
+                // Add bomb to game state bombs array
+                const state = this.gameState.getState();
+                const updatedBombs = Array.isArray(state.bombs) ? [...state.bombs, bomb] : [bomb];
+                this.gameState.setState({
+                    ...state,
+                    bombs: updatedBombs
+                });
                 console.log('💣 BOMB: Added bomb from server:', bomb.id, 'at', bomb.x, bomb.y, 'by player', bomb.playerNickname);
-                
-                // Trigger re-render immediately
                 this.triggerReRender();
             } else {
                 console.warn('💣 BOMB: Invalid bomb data received:', data);
@@ -196,9 +199,17 @@ export default class BombController {
         // Listen for bomb explosions
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
             console.log('💥 EXPLOSION: Received BOMB_EXPLODED from server:', data);
-            
-            // Remove the bomb immediately
+            // Set bomb isActive to false in game state bombs array
             if (data.bombId) {
+                const state = this.gameState.getState();
+                const updatedBombs = Array.isArray(state.bombs)
+                    ? state.bombs.map(bomb => bomb.id === data.bombId ? { ...bomb, isActive: false } : bomb)
+                    : [];
+                this.gameState.setState({
+                    ...state,
+                    bombs: updatedBombs
+                });
+                // Remove the bomb from local bombs map
                 const removedBomb = this.bombs.get(data.bombId);
                 if (removedBomb) {
                     this.bombs.delete(data.bombId);
@@ -214,7 +225,6 @@ export default class BombController {
                     ...currentState,
                     mapGrid: data.mapGrid
                 });
-                
                 console.log('📦 MAP: Map updated, destroyed blocks should be gone');
             }
 
@@ -226,10 +236,8 @@ export default class BombController {
                     startTime: Date.now(),
                     destroyedBlocks: data.destroyedBlocks || []
                 };
-                
                 this.explosions.set(explosion.id, explosion);
                 console.log('💥 EXPLOSION: Created visual effect for', explosion.cells.length, 'cells');
-                
                 // Remove explosion effect after animation
                 setTimeout(() => {
                     this.explosions.delete(explosion.id);
