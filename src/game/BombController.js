@@ -7,7 +7,6 @@ export default class BombController {
         this.gameState = gameState;
         this.bombs = new Map();
         this.explosions = new Map();
-        this.maxBombs = 1;
         
         // Setup network listeners for real-time sync
         this.setupNetworkListeners();
@@ -39,8 +38,11 @@ export default class BombController {
 
         // Client-side validations
         const activeBombs = Array.from(this.bombs.values()).filter(b => b.playerId === currentPlayer.id && !b.isExploded());
-        if (activeBombs.length >= this.maxBombs) {
-            console.log('💣 BOMB: Player has reached bomb limit:', activeBombs.length, '/', this.maxBombs);
+        const playerMaxBombs = currentPlayer.maxBombs || 1;
+        
+        
+        if (activeBombs.length >= playerMaxBombs) {
+            console.log('💣 BOMB: Player has reached bomb limit:', activeBombs.length, '/', playerMaxBombs);
             return false;
         }
 
@@ -82,12 +84,14 @@ export default class BombController {
             currentPlayer = { id: 'demo', x: 1, y: 1 };
         }
 
+        const flameRange = currentPlayer.flameRange || 1;
+        
         const bomb = new Bomb({
             id: `local_bomb_${Date.now()}`,
             x: currentPlayer.x,
             y: currentPlayer.y,
             playerId: currentPlayer.id,
-            range: currentPlayer.bombRange || 1,
+            range: flameRange,
             timer: 3000
         });
 

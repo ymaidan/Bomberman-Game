@@ -128,6 +128,22 @@ export default class NetworkManager {
             console.log('🏁 Game ended:', data);
             this.emit('gameEnd', data);
         });
+
+        // Powerup events
+        this.socket.on('POWERUP_SPAWNED', (data) => {
+            console.log('⚡ Powerup spawned:', data);
+            this.emit('powerupSpawned', data);
+        });
+
+        this.socket.on('POWERUP_COLLECTED', (data) => {
+            console.log('⚡ Powerup collected:', data);
+            this.emit('powerupCollected', data);
+        });
+
+        this.socket.on('PLAYER_POWERUP_UPDATE', (data) => {
+            console.log('⚡ Player powerup stats updated:', data);
+            this.emit('playerPowerupUpdate', data);
+        });
     }
 
     // Join a room with nickname

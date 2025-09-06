@@ -5,7 +5,7 @@ import Chat from '../ui/Chat.js';
 import MovementController from './MovementController.js';
 import AnimationController from '../ui/AnimationController.js';
 import BombController from './BombController.js';
-import PowerUp, { POWERUP_TYPES } from './PowerUp.js';
+// PowerUp imports removed - now handled server-side
 
 export default class Map {
     constructor(gameState, networkManager) {
@@ -266,6 +266,22 @@ export default class Map {
             this.handleGameEnd(data);
         });
 
+        // Listen for powerup events
+        this.networkManager.on('powerupSpawned', (data) => {
+            console.log('⚡ MAP: Powerup spawned:', data);
+            this.handlePowerupSpawned(data);
+        });
+
+        this.networkManager.on('powerupCollected', (data) => {
+            console.log('⚡ MAP: Powerup collected:', data);
+            this.handlePowerupCollected(data);
+        });
+
+        this.networkManager.on('playerPowerupUpdate', (data) => {
+            console.log('⚡ MAP: Player powerup update:', data);
+            this.handlePlayerPowerupUpdate(data);
+        });
+
         // Listen for bomb explosions to handle player damage - ONLY IN MAP.JS
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
             console.log('💥 MAP: BOMB_EXPLODED received in Map.js:', data);
@@ -286,7 +302,9 @@ export default class Map {
                 const state = this.gameState.getState();
                 this.gameState.setState({
                     ...state,
-                    players: data.players
+                    players: data.players,
+                    // Preserve existing powerUps to prevent them from disappearing
+                    powerUps: state.powerUps || []
                 });
             }
             
@@ -302,7 +320,9 @@ export default class Map {
             const state = this.gameState.getState();
             this.gameState.setState({
                 ...state,
-                players: data.players
+                players: data.players,
+                // Preserve existing powerUps to prevent them from disappearing
+                powerUps: state.powerUps || []
             });
             
             // Force immediate re-render
@@ -528,19 +548,7 @@ export default class Map {
         // Debug map updates
         if (cellType === 'empty' && this.lastCellType && this.lastCellType[`${x},${y}`] === 'block') {
             console.log('📦 BLOCK: Cell', x, y, 'changed from block to empty (destroyed!)');
-            // Spawn power-up with some probability
-            if (Math.random() < 0.3) { // 30% chance
-                const typeArr = [POWERUP_TYPES.BOMB, POWERUP_TYPES.FLAME, POWERUP_TYPES.SPEED];
-                const type = typeArr[Math.floor(Math.random() * typeArr.length)];
-                const powerUp = new PowerUp(type, x, y);
-                this.powerUps.push(powerUp);
-                //FIXME: Update power-up state for multiplayer sync (need to be added to game state in the server)
-                const state = this.gameState.getState();
-                this.gameState.setState({
-                    ...state,
-                    powerUps: [...(state.powerUps || []), powerUp]
-                });
-            }
+            // Powerup spawning is now handled server-side
         }
         
         // Store cell type for comparison
@@ -880,7 +888,9 @@ export default class Map {
         
         this.gameState.setState({
             ...state,
-            players: updatedPlayers
+            players: updatedPlayers,
+            // Preserve existing powerUps to prevent them from disappearing
+            powerUps: state.powerUps || []
         });
 
         // Show damage effects and messages
@@ -1205,5 +1215,90 @@ export default class Map {
             y,
             isEliminated
         };
+    }
+
+    /**
+     * Handle powerup spawned from server
+     */
+    handlePowerupSpawned(data) {
+        const { powerup } = data;
+        console.log('⚡ MAP: Adding powerup to game state:', powerup);
+        
+        const state = this.gameState.getState();
+        const updatedPowerups = [...(state.powerUps || []), {
+            id: powerup.id,
+            type: powerup.type,
+            x: powerup.x,
+            y: powerup.y,
+            collected: powerup.collected,
+            emoji: this.getPowerupEmoji(powerup.type)
+        }];
+        
+        this.gameState.setState({
+            ...state,
+            powerUps: updatedPowerups
+        });
+        
+        // Trigger re-render
+        this.triggerReRender();
+    }
+
+    /**
+     * Handle powerup collected from server
+     */
+    handlePowerupCollected(data) {
+        const { powerupId } = data;
+        console.log('⚡ MAP: Marking powerup as collected:', powerupId);
+        
+        const state = this.gameState.getState();
+        const updatedPowerups = (state.powerUps || []).map(powerup => 
+            powerup.id === powerupId ? { ...powerup, collected: true } : powerup
+        );
+        
+        this.gameState.setState({
+            ...state,
+            powerUps: updatedPowerups
+        });
+        
+        // Trigger re-render
+        this.triggerReRender();
+    }
+
+    /**
+     * Handle player powerup stats update from server
+     */
+    handlePlayerPowerupUpdate(data) {
+        const { playerId, speed, maxBombs, flameRange } = data;
+        console.log('⚡ MAP: Updating player powerup stats:', data);
+        
+        const state = this.gameState.getState();
+        const updatedPlayers = state.players.map(player => {
+            if (player.id === playerId) {
+                return {
+                    ...player,
+                    speed: speed,
+                    maxBombs: maxBombs,
+                    flameRange: flameRange
+                };
+            }
+            return player;
+        });
+        
+        this.gameState.setState({
+            ...state,
+            players: updatedPlayers
+        });
+    }
+
+    /**
+     * Get powerup emoji by type
+     */
+    getPowerupEmoji(type) {
+        const emojis = {
+            'bomb': '💣',
+            'flame': '🔥',
+            'speed': '⚡'
+        };
+        return emojis[type] || '❓';
     }
 }

@@ -50,8 +50,8 @@ class GameRoom {
             y: position.y,
             lives: 3, // ✅ Each player starts with 3 lives
             speed: 1,
-            bombCount: 1,
-            bombRange: 1,
+            maxBombs: 1,
+            flameRange: 1,
             joindAt: new Date(),
             isReady: false,
             isEliminated: false, // ✅ Track elimination status
@@ -319,7 +319,7 @@ class GameRoom {
         const playerBombs = Array.from(this.bombs.values())
             .filter(bomb => bomb.playerId === playerId && !bomb.exploded);
         
-        const bombLimit = player.bombLimit || 1;
+        const bombLimit = player.maxBombs || 1;
         if (playerBombs.length >= bombLimit) {
             console.log('💣 SERVER: Player has reached bomb limit');
             return false;
@@ -389,8 +389,8 @@ class GameRoom {
             player.y = cornerPosition.y;
             player.facing = cornerPosition.facing;
             player.speed = 1;
-            player.bombCount = 1;
-            player.bombRange = 1;
+            player.maxBombs = 1;
+            player.flameRange = 1;
         }
         
         console.log(`🔄 GAME: Reset all player states in room ${this.roomId}`);

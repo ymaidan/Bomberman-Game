@@ -71,7 +71,7 @@ class BombManager {
             playerNumber: player.playerNumber,
             x: x,
             y: y,
-            range: player.bombRange || 1,
+            range: player.flameRange || 1,
             timer: 3000, // 3 seconds
             placedAt: Date.now(),
             exploded: false
@@ -251,10 +251,10 @@ class BombManager {
                 
                 console.log(`📦 BOMB: Block destroyed at (${cell.x},${cell.y})`);
                 
-                // TODO: Chance to spawn power-up here
-                // if (Math.random() < 0.3) { // 30% chance
-                //     this.spawnPowerUp(room, cell.x, cell.y);
-                // }
+                // Chance to spawn power-up here
+                if (Math.random() < 0.3) { // 30% chance
+                    this.spawnPowerUp(room, cell.x, cell.y);
+                }
             }
         }
 
@@ -444,6 +444,36 @@ class BombManager {
                 console.log(`🗑️ BOMB: Cleared bomb ${bombId}`);
             }
         }
+    }
+
+    /**
+     * Spawn a powerup at the specified location
+     */
+    spawnPowerUp(room, x, y) {
+        const powerupTypes = ['bomb', 'flame', 'speed'];
+        const type = powerupTypes[Math.floor(Math.random() * powerupTypes.length)];
+        
+        const powerup = {
+            id: `powerup_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            type: type,
+            x: x,
+            y: y,
+            collected: false,
+            spawnTime: Date.now()
+        };
+        
+        // Add to room's powerups array
+        room.powerups.push(powerup);
+        
+        console.log(`⚡ POWERUP: Spawned ${type} powerup at (${x},${y}) in room ${room.roomId}`);
+        
+        // Broadcast powerup spawn to all players in room
+        this.io.to(room.roomId).emit('POWERUP_SPAWNED', {
+            powerup: powerup,
+            timestamp: Date.now()
+        });
+        
+        return powerup;
     }
 }
 

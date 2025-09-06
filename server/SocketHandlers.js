@@ -220,6 +220,9 @@ class SocketHandlers {
         // Valid move - update player position and facing
         room.updatePlayerFacing(socket.id, newX, newY);
 
+        // Check for powerup collection at new position
+        this.checkPowerUpCollection(room, player);
+
         console.log(`✅ SERVER: Player ${socket.id} moved to (${player.x},${player.y}) facing ${player.facing}`);
 
         this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
@@ -471,6 +474,69 @@ class SocketHandlers {
             });
         }
       
+    }
+
+    /**
+     * Check if player collected any powerups at their current position
+     */
+    checkPowerUpCollection(room, player) {
+        const availablePowerups = room.powerups.filter(powerup => !powerup.collected);
+        
+        for (let powerup of availablePowerups) {
+            if (powerup.x === player.x && powerup.y === player.y) {
+                // Mark powerup as collected
+                powerup.collected = true;
+                powerup.collectedBy = player.id;
+                powerup.collectionTime = Date.now();
+                
+                // Apply powerup effect to player
+                this.applyPowerUpEffect(player, powerup);
+                
+                console.log(`⚡ SERVER: Player ${player.nickname} collected ${powerup.type} powerup at (${powerup.x},${powerup.y})`);
+                
+                // Broadcast powerup collection to all players in room
+                this.io.to(room.roomId).emit('POWERUP_COLLECTED', {
+                    powerupId: powerup.id,
+                    playerId: player.id,
+                    playerNickname: player.nickname,
+                    powerupType: powerup.type,
+                    x: powerup.x,
+                    y: powerup.y,
+                    timestamp: Date.now()
+                });
+                
+                // Also broadcast updated player stats
+                this.io.to(room.roomId).emit('PLAYER_POWERUP_UPDATE', {
+                    playerId: player.id,
+                    speed: player.speed,
+                    maxBombs: player.maxBombs,
+                    flameRange: player.flameRange,
+                    timestamp: Date.now()
+                });
+                
+                break; // Only collect one powerup per move
+            }
+        }
+    }
+
+    /**
+     * Apply powerup effect to player
+     */
+    applyPowerUpEffect(player, powerup) {
+        switch (powerup.type) {
+            case 'bomb':
+                player.maxBombs = Math.min((player.maxBombs || 1) + 1, 10);
+                console.log(`💣 POWERUP: ${player.nickname} max bombs increased to ${player.maxBombs}`);
+                break;
+            case 'flame':
+                player.flameRange = Math.min((player.flameRange || 1) + 1, 10);
+                console.log(`🔥 POWERUP: ${player.nickname} flame range increased to ${player.flameRange}`);
+                break;
+            case 'speed':
+                player.speed = Math.min((player.speed || 1) + 1, 10);
+                console.log(`⚡ POWERUP: ${player.nickname} speed increased to ${player.speed}`);
+                break;
+        }
     }
 }
 
