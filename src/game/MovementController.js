@@ -58,6 +58,41 @@ export default class MovementController {
             console.warn('🎮 MOVEMENT: Invalid move attempted');
             return;
         }
+        
+        // Power-up collection logic
+        const powerUps = state.powerUps || [];
+        let collected = false;
+        powerUps.forEach(powerUp => {
+            if (!powerUp.collected && powerUp.x === newPosition.x && powerUp.y === newPosition.y) {
+                // Mark as collected and apply effect
+                powerUp.collected = true;
+                if (typeof powerUp.collect === 'function') {
+                    powerUp.collect(currentPlayer);
+                } else {
+                    // Fallback: manually apply effect
+                    switch (powerUp.type) {
+                        case 'bomb':
+                            currentPlayer.maxBombs = Math.min((currentPlayer.maxBombs || 1) + 1, currentPlayer.maxBombsLimit || 10);
+                            break;
+                        case 'flame':
+                            currentPlayer.flameRange = Math.min((currentPlayer.flameRange || 1) + 1, currentPlayer.flameRangeLimit || 10);
+                            break;
+                        case 'speed':
+                            currentPlayer.speed = Math.min((currentPlayer.speed || 1) + 1, currentPlayer.speedLimit || 10);
+                            break;
+                    }
+                }
+                collected = true;
+            }
+        });
+        if (collected) {
+            // Update game state
+            this.gameState.setState({
+                ...state,
+                powerUps: powerUps,
+                players: state.players.map(p => p.id === currentPlayer.id ? currentPlayer : p)
+            });
+        }
 
         console.log('game state before move:', this.gameState.getState());
 

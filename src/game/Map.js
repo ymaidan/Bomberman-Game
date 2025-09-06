@@ -5,6 +5,7 @@ import Chat from '../ui/Chat.js';
 import MovementController from './MovementController.js';
 import AnimationController from '../ui/AnimationController.js';
 import BombController from './BombController.js';
+import PowerUp, { POWERUP_TYPES } from './PowerUp.js';
 
 export default class Map {
     constructor(gameState, networkManager) {
@@ -13,6 +14,7 @@ export default class Map {
         this.players = [];
         this.mapGrid = null;
         this.waitingForServerMap = true;
+        this.powerUps = [];
         
         console.log('🗺️ MAP: Initializing Map component');
         console.log('🗺️ MAP: GameState provided:', !!gameState);
@@ -526,6 +528,19 @@ export default class Map {
         // Debug map updates
         if (cellType === 'empty' && this.lastCellType && this.lastCellType[`${x},${y}`] === 'block') {
             console.log('📦 BLOCK: Cell', x, y, 'changed from block to empty (destroyed!)');
+            // Spawn power-up with some probability
+            if (Math.random() < 0.3) { // 30% chance
+                const typeArr = [POWERUP_TYPES.BOMB, POWERUP_TYPES.FLAME, POWERUP_TYPES.SPEED];
+                const type = typeArr[Math.floor(Math.random() * typeArr.length)];
+                const powerUp = new PowerUp(type, x, y);
+                this.powerUps.push(powerUp);
+                //FIXME: Update power-up state for multiplayer sync (need to be added to game state in the server)
+                const state = this.gameState.getState();
+                this.gameState.setState({
+                    ...state,
+                    powerUps: [...(state.powerUps || []), powerUp]
+                });
+            }
         }
         
         // Store cell type for comparison
@@ -574,11 +589,19 @@ export default class Map {
                         box-shadow: 0 0 20px rgba(255,140,0,0.8);
                     `
                 }, ['💥']));
-                
-                // Remove the excessive logging that causes performance issues
-                // console.log(`💥 EXPLOSION: Rendering explosion at ${x} ${y}`);
             }
         }
+
+        // Render power-up if present and not collected
+        const state = this.gameState.getState();
+        const powerUps = state.powerUps || [];
+        powerUps.forEach(powerUp => {
+            if (powerUp.x === x && powerUp.y === y && !powerUp.collected) {
+                children.push(DOM.createElement('div', {
+                    style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 28px; z-index: 6; animation: pulse 1s infinite;'
+                }, [powerUp.emoji]));
+            }
+        });
 
         if (children.length === 0 && cellType === 'empty') {
             return null;

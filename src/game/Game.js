@@ -12,7 +12,7 @@ export default class Game {
             gameState: 'waiting',
             players: [],
             bombs: [],
-            powerUps: [],
+            powerUps: [], // Track all power-ups for multiplayer sync
             map: null
         });
         
