@@ -99,13 +99,17 @@ export default class Chat {
             
             console.log('📝 CHAT: Adding new message:', newMessage);
             
-            // Update store with new message
+            // Update store with new message and handle unread count
+            const shouldIncrementUnread = !this.isVisible || this.isMinimized;
             this.chatStore.setState({
                 messages: [...currentMessages, newMessage],
-                unreadCount: this.isVisible ? 0 : this.chatStore.getState().unreadCount + 1
+                unreadCount: shouldIncrementUnread ? this.chatStore.getState().unreadCount + 1 : this.chatStore.getState().unreadCount
             });
             
             console.log('📝 CHAT: Store updated, total messages:', this.chatStore.getState().messages.length);
+            if (shouldIncrementUnread) {
+                console.log('CHAT: Incremented unread count to:', this.chatStore.getState().unreadCount);
+            }
             
             // Force immediate re-render
             console.log('🔄 CHAT: Forcing immediate re-render for new message');
@@ -113,15 +117,6 @@ export default class Chat {
                 this.forceRerender();
                 this.scrollToBottom();
             }, 10);
-            
-            // 🔧 ENHANCED: Increment unread count if chat is hidden OR minimized
-            if (!this.isVisible || this.isMinimized) {
-                const currentState = this.chatStore.getState();
-                this.chatStore.setState({
-                    unreadCount: currentState.unreadCount + 1
-                });
-                console.log('📬 CHAT: Incremented unread count to:', currentState.unreadCount + 1);
-            }
         });
         
         this.networkManager.on('chatHistory', (data) => {
