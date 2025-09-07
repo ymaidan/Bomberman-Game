@@ -149,7 +149,7 @@ class BombManager {
             timestamp: Date.now(),
             playerNickname: bomb.playerNickname,
             mapGrid: room.mapGrid,
-            // ✅ IMPORTANT: Include updated player states
+            // ✅ IMPORTANT: Include updated player states with sprite data
             players: Array.from(room.players.values()).map(p => ({
                 id: p.id,
                 nickname: p.nickname,
@@ -158,7 +158,9 @@ class BombManager {
                 lives: p.lives,
                 isEliminated: p.isEliminated,
                 playerNumber: p.playerNumber,
-                facing: p.facing
+                facing: p.facing,
+                character: p.character,
+                sprite: p.sprite
             }))
         });
 
