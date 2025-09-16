@@ -1100,12 +1100,12 @@ export default class Map {
         `;
         buttonElement.textContent = 'Return to Lobby';
         
-        // Add hover effects
-        buttonElement.addEventListener('mouseenter', () => {
+        // Add hover effects using custom event handling
+        DOM.on(buttonElement, 'mouseenter', () => {
             buttonElement.style.background = 'linear-gradient(135deg, #0056b3, #004494)';
             buttonElement.style.transform = 'scale(1.05)';
         });
-        buttonElement.addEventListener('mouseleave', () => {
+        DOM.on(buttonElement, 'mouseleave', () => {
             buttonElement.style.background = 'linear-gradient(135deg, #007bff, #0056b3)';
             buttonElement.style.transform = 'scale(1)';
         });
