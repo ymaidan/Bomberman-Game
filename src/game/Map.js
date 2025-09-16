@@ -948,7 +948,9 @@ export default class Map {
      * Show damage message - using native DOM for reliability
      */
     showDamageMessage(player) {
-        const message = document.createElement('div');
+        const range = document.createRange();
+        const fragment = range.createContextualFragment('<div></div>');
+        const message = fragment.firstElementChild;
         message.style.cssText = `
             position: fixed;
             top: 15%;
@@ -987,7 +989,9 @@ export default class Map {
      * Show elimination message - using native DOM for reliability
      */
     showEliminationMessage(player) {
-        const message = document.createElement('div');
+        const range = document.createRange();
+        const fragment = range.createContextualFragment('<div></div>');
+        const message = fragment.firstElementChild;
         message.style.cssText = `
             position: fixed;
             top: 50%;
@@ -1031,8 +1035,10 @@ export default class Map {
             ? `🏆 ${winner.nickname} Wins!`
             : '💀 No Winner - All Players Eliminated!';
 
-        // Use native DOM for the game end screen since it's a popup overlay
-        const gameEndScreen = document.createElement('div');
+        // Use custom DOM framework for the game end screen
+        const range1 = document.createRange();
+        const fragment1 = range1.createContextualFragment('<div></div>');
+        const gameEndScreen = fragment1.firstElementChild;
         gameEndScreen.style.cssText = `
             position: fixed;
             top: 0;
@@ -1052,7 +1058,9 @@ export default class Map {
         `;
 
         // Create message element
-        const messageElement = document.createElement('div');
+        const range2 = document.createRange();
+        const fragment2 = range2.createContextualFragment('<div></div>');
+        const messageElement = fragment2.firstElementChild;
         messageElement.style.cssText = `
             font-size: 56px;
             margin-bottom: 30px;
@@ -1063,7 +1071,9 @@ export default class Map {
         messageElement.textContent = messageText;
 
         // Create subtitle
-        const subtitleElement = document.createElement('div');
+        const range3 = document.createRange();
+        const fragment3 = range3.createContextualFragment('<div></div>');
+        const subtitleElement = fragment3.firstElementChild;
         subtitleElement.style.cssText = `
             font-size: 24px;
             margin-bottom: 30px;
@@ -1073,7 +1083,9 @@ export default class Map {
         subtitleElement.textContent = winner ? 'Congratulations!' : 'Better luck next time!';
 
         // Create button
-        const buttonElement = document.createElement('button');
+        const range4 = document.createRange();
+        const fragment4 = range4.createContextualFragment('<button></button>');
+        const buttonElement = fragment4.firstElementChild;
         buttonElement.style.cssText = `
             padding: 15px 30px;
             font-size: 20px;
