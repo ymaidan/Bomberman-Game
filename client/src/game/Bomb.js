@@ -1,4 +1,3 @@
-// Bomb.js
 // Client-side Bomb class that syncs with server
 
 export default class Bomb {
@@ -21,7 +20,7 @@ export default class Bomb {
     // Calculate explosion pattern in cross shape (+ pattern)
     getExplosionCells(mapGrid) {
         if (!mapGrid) return [{ x: this.x, y: this.y }];
-        
+
         const explosionCells = [];
         const directions = [
             { dx: 0, dy: -1, name: 'up' },    // Up
@@ -31,11 +30,11 @@ export default class Bomb {
         ];
 
         // Add center explosion
-        explosionCells.push({ 
-            x: this.x, 
-            y: this.y, 
+        explosionCells.push({
+            x: this.x,
+            y: this.y,
             type: 'center',
-            destroysBlock: false 
+            destroysBlock: false
         });
 
         // Calculate explosion in each direction
@@ -56,23 +55,23 @@ export default class Bomb {
                     break;
                 } else if (cellType === 'block') {
                     // Blocks stop explosions BUT get destroyed
-                    explosionCells.push({ 
-                        x, 
-                        y, 
-                        type: 'end', 
+                    explosionCells.push({
+                        x,
+                        y,
+                        type: 'end',
                         direction: dir.name,
-                        destroysBlock: true 
+                        destroysBlock: true
                     });
                     break; // Stop explosion after hitting block
                 } else {
                     // Empty space - explosion continues
                     const type = (i === this.range) ? 'end' : 'line';
-                    explosionCells.push({ 
-                        x, 
-                        y, 
-                        type: type, 
+                    explosionCells.push({
+                        x,
+                        y,
+                        type: type,
                         direction: dir.name,
-                        destroysBlock: false 
+                        destroysBlock: false
                     });
                 }
             }

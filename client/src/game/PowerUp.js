@@ -1,14 +1,9 @@
-// PowerUp.js
-// PowerUp class
-
-// PowerUp Types
 export const POWERUP_TYPES = {
     BOMB: 'bomb',
     FLAME: 'flame',
     SPEED: 'speed',
 };
 
-// Emoji/visuals for each type
 export const POWERUP_EMOJIS = {
     bomb: '💣',
     flame: '🔥',
@@ -25,28 +20,6 @@ export default class PowerUp {
         // For animation effects
         this.pulseFrame = 0;
     }
-
-    // Render power-up (example, to be used in your rendering system)
-    // render(ctx, tileSize) {
-    //     if (this.collected) return;
-    //     ctx.save();
-    //     // Pulsing effect
-    //     const scale = 1 + 0.1 * Math.sin(this.pulseFrame / 5);
-    //     ctx.translate(this.x * tileSize + tileSize / 2, this.y * tileSize + tileSize / 2);
-    //     ctx.scale(scale, scale);
-    //     ctx.font = `${tileSize}px Arial`;
-    //     ctx.textAlign = 'center';
-    //     ctx.textBaseline = 'middle';
-    //     ctx.globalAlpha = 0.85;
-    //     ctx.fillText(this.emoji, 0, 0);
-    //     ctx.restore();
-    //     this.pulseFrame++;
-    // }
-
-    // Check if player is on this power-up
-    // isCollectedBy(player) {
-    //     return !this.collected && player.x === this.x && player.y === this.y;
-    // }
 
     // Mark as collected
     collect(player) {

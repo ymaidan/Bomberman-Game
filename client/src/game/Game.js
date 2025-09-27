@@ -1,4 +1,3 @@
-// Game.js
 // Main Game controller class
 
 import { Store } from '../framework/index.js';
@@ -15,7 +14,7 @@ export default class Game {
             powerUps: [], // Track all power-ups for multiplayer sync
             map: null
         });
-        
+
         // Full implementation will be added in later tasks
     }
 } 

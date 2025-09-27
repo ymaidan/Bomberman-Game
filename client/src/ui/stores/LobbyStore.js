@@ -28,7 +28,7 @@ export function setupLobbyStoreSubscription(store, onUpdate) {
             newState.ui.isReadyCountdown === oldState.ui.isReadyCountdown &&
             newState.ui.countdownMessage === oldState.ui.countdownMessage
         );
-        
+
         if (!onlyNicknameChanged) {
             console.log('🔄 UI state changed, triggering render');
             if (onUpdate) {

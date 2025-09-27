@@ -10,9 +10,7 @@ class BombManager {
         this.activeBombs = new Map(); // Global tracking of all active bombs
     }
 
-    /**
-     * Place a new bomb
-     */
+    // Place a new bomb
     placeBomb(socket, data) {
         const roomId = this.roomManager.getPlayerRoom(socket.id);
         if (!roomId) return false;
@@ -60,9 +58,7 @@ class BombManager {
         return true;
     }
 
-    /**
-     * Create a new bomb object
-     */
+    // Create a new bomb object
     createBomb(playerId, player, x, y) {
         return {
             id: `bomb_${Date.now()}_${playerId}`,
@@ -78,9 +74,7 @@ class BombManager {
         };
     }
 
-    /**
-     * Schedule bomb explosion after timer
-     */
+    // Schedule bomb explosion after timer
     scheduleBombExplosion(bombId) {
         const bombData = this.activeBombs.get(bombId);
         if (!bombData) return;
@@ -94,9 +88,7 @@ class BombManager {
         }, bomb.timer);
     }
 
-    /**
-     * Handle bomb explosion
-     */
+    // Handle bomb explosion
     explodeBomb(bombId) {
         const bombData = this.activeBombs.get(bombId);
         if (!bombData) return;
@@ -117,10 +109,10 @@ class BombManager {
 
         // Calculate explosion pattern
         const explosionPattern = this.calculateExplosionPattern(bomb, room);
-        
+
         // Handle block destruction
         const destroyedBlocks = this.handleBlockDestruction(explosionPattern, room);
-        
+
         // Handle player damage
         const affectedPlayers = this.handlePlayerDamage(explosionPattern, room);
 
@@ -177,9 +169,7 @@ class BombManager {
         console.log(`✅ BOMB: Explosion complete - ${destroyedBlocks.length} blocks destroyed, ${affectedPlayers.length} players affected`);
     }
 
-    /**
-     * Calculate explosion pattern in cross shape
-     */
+    // Calculate explosion pattern in cross shape
     calculateExplosionPattern(bomb, room) {
         const pattern = [];
         const directions = [
@@ -190,9 +180,9 @@ class BombManager {
         ];
 
         // Add center explosion
-        pattern.push({ 
-            x: bomb.x, 
-            y: bomb.y, 
+        pattern.push({
+            x: bomb.x,
+            y: bomb.y,
             type: 'center',
             direction: 'center'
         });
@@ -215,22 +205,22 @@ class BombManager {
                     break;
                 } else if (cellType === 'block') {
                     // Destructible blocks stop explosions but get destroyed
-                    pattern.push({ 
-                        x, 
-                        y, 
-                        type: 'end', 
+                    pattern.push({
+                        x,
+                        y,
+                        type: 'end',
                         direction: dir.name,
-                        destroysBlock: true 
+                        destroysBlock: true
                     });
                     break;
                 } else {
                     // Empty space - explosion continues
                     const type = (i === bomb.range) ? 'end' : 'line';
-                    pattern.push({ 
-                        x, 
-                        y, 
-                        type: type, 
-                        direction: dir.name 
+                    pattern.push({
+                        x,
+                        y,
+                        type: type,
+                        direction: dir.name
                     });
                 }
             }
@@ -239,9 +229,7 @@ class BombManager {
         return pattern;
     }
 
-    /**
-     * Handle block destruction from explosion
-     */
+    // Handle block destruction from explosion
     handleBlockDestruction(explosionPattern, room) {
         const destroyedBlocks = [];
 
@@ -250,9 +238,9 @@ class BombManager {
                 // Destroy the block
                 room.mapGrid[cell.y][cell.x] = 'empty';
                 destroyedBlocks.push({ x: cell.x, y: cell.y });
-                
+
                 console.log(`📦 BOMB: Block destroyed at (${cell.x},${cell.y})`);
-                
+
                 // Chance to spawn power-up here
                 if (Math.random() < 0.3) { // 30% chance
                     this.spawnPowerUp(room, cell.x, cell.y);
@@ -263,9 +251,7 @@ class BombManager {
         return destroyedBlocks;
     }
 
-    /**
-     * Handle player damage from explosion
-     */
+    // Handle player damage from explosion
     handlePlayerDamage(explosionPattern, room) {
         const affectedPlayers = [];
         const playersToEliminate = [];
@@ -275,24 +261,24 @@ class BombManager {
             if (player && player.lives > 0) {
                 // Player is in explosion - handle damage
                 console.log(`💀 BOMB: Player ${player.nickname} caught in explosion at (${cell.x},${cell.y})`);
-                
+
                 // Reduce player lives
                 player.lives -= 1;
                 console.log(`💔 BOMB: Player ${player.nickname} now has ${player.lives} lives remaining`);
-                
+
                 // Check if player is eliminated
                 if (player.lives <= 0) {
                     console.log(`☠️ BOMB: Player ${player.nickname} has been eliminated!`);
                     player.isEliminated = true;
                     playersToEliminate.push(player);
-                    
+
                     // Move player to a safe position or make them a spectator
                     this.handlePlayerElimination(player, room);
                 } else {
                     // Respawn player at their corner position if they still have lives
                     this.respawnPlayer(player, room);
                 }
-                
+
                 affectedPlayers.push({
                     playerId: player.id,
                     nickname: player.nickname,
@@ -307,7 +293,7 @@ class BombManager {
 
         // Broadcast player damage events
         this.broadcastPlayerDamage(affectedPlayers, room.roomId);
-        
+
         // Check if game should end
         if (playersToEliminate.length > 0) {
             this.checkGameEndCondition(room);
@@ -316,41 +302,35 @@ class BombManager {
         return affectedPlayers;
     }
 
-    /**
-     * Handle player elimination
-     */
+    // Handle player elimination
     handlePlayerElimination(player, room) {
         // Mark player as eliminated
         player.isEliminated = true;
         player.isAlive = false;
-        
+
         // Move eliminated player off the map or to a spectator position
         player.x = -1;
         player.y = -1;
-        
+
         console.log(`🪦 GAME: Player ${player.nickname} has been eliminated from the game`);
     }
 
-    /**
-     * Respawn player at their corner position
-     */
+    // Respawn player at their corner position
     respawnPlayer(player, room) {
         // Find player's original corner position
         const playerIndex = player.playerNumber - 1;
         const cornerPosition = room.cornerPositions[playerIndex];
-        
+
         if (cornerPosition) {
             player.x = cornerPosition.x;
             player.y = cornerPosition.y;
             player.facing = cornerPosition.facing;
-            
+
             console.log(`🔄 GAME: Player ${player.nickname} respawned at corner (${player.x},${player.y})`);
         }
     }
 
-    /**
-     * Broadcast player damage to all players in room
-     */
+    // Broadcast player damage to all players in room
     broadcastPlayerDamage(affectedPlayers, roomId) {
         if (affectedPlayers.length > 0) {
             // First send the damage event
@@ -358,9 +338,9 @@ class BombManager {
                 affectedPlayers: affectedPlayers,
                 timestamp: Date.now()
             });
-            
+
             console.log(`📢 BOMB: Player damage broadcasted to room ${roomId}`);
-            
+
             // ALSO send immediate player state update
             const room = this.roomManager.getRoom(roomId);
             if (room) {
@@ -379,28 +359,26 @@ class BombManager {
                     })),
                     timestamp: Date.now()
                 });
-                
+
                 console.log(`🔄 BOMB: Player state update sent to room ${roomId}`);
             }
         }
     }
 
-    /**
-     * Check if game should end (only one player remaining)
-     */
+    // Check if game should end (only one player remaining)
     checkGameEndCondition(room) {
-        const alivePlayers = Array.from(room.players.values()).filter(player => 
+        const alivePlayers = Array.from(room.players.values()).filter(player =>
             !player.isEliminated && player.lives > 0
         );
-        
+
         console.log(`🎯 GAME: ${alivePlayers.length} players remaining alive`);
-        
+
         if (alivePlayers.length <= 1) {
             // Game should end
             room.gameState = 'finished';
-            
+
             const winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
-            
+
             this.io.to(room.roomId).emit('GAME_END', {
                 winner: winner ? {
                     id: winner.id,
@@ -410,35 +388,29 @@ class BombManager {
                 reason: winner ? 'last_player_standing' : 'all_eliminated',
                 gameEndTime: Date.now()
             });
-            
+
             console.log(`🏆 GAME: Game ended in room ${room.roomId}. Winner: ${winner ? winner.nickname : 'None'}`);
-            
+
             // Clear all active bombs for this room
             this.clearRoomBombs(room.roomId);
         }
     }
 
-    /**
-     * Get all active bombs (for debugging/admin purposes)
-     */
+    // Get all active bombs (for debugging/admin purposes)
     getAllActiveBombs() {
         return Array.from(this.activeBombs.values());
     }
 
-    /**
-     * Force explode a specific bomb (for testing/admin)
-     */
+    // Force explode a specific bomb (for testing/admin)
     forceExplode(bombId) {
         console.log(`🔧 BOMB: Force exploding bomb ${bombId}`);
         this.explodeBomb(bombId);
     }
 
-    /**
-     * Clear all bombs for a room (when game ends)
-     */
+    // Clear all bombs for a room (when game ends)
     clearRoomBombs(roomId) {
         console.log(`🧹 BOMB: Clearing all bombs for room ${roomId}`);
-        
+
         // Find and remove all bombs for this room
         for (const [bombId, bombData] of this.activeBombs.entries()) {
             if (bombData.roomId === roomId) {
@@ -448,13 +420,11 @@ class BombManager {
         }
     }
 
-    /**
-     * Spawn a powerup at the specified location
-     */
+    // Spawn a powerup at the specified location
     spawnPowerUp(room, x, y) {
         const powerupTypes = ['bomb', 'flame', 'speed'];
         const type = powerupTypes[Math.floor(Math.random() * powerupTypes.length)];
-        
+
         const powerup = {
             id: `powerup_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             type: type,
@@ -463,18 +433,18 @@ class BombManager {
             collected: false,
             spawnTime: Date.now()
         };
-        
+
         // Add to room's powerups array
         room.powerups.push(powerup);
-        
+
         console.log(`⚡ POWERUP: Spawned ${type} powerup at (${x},${y}) in room ${room.roomId}`);
-        
+
         // Broadcast powerup spawn to all players in room
         this.io.to(room.roomId).emit('POWERUP_SPAWNED', {
             powerup: powerup,
             timestamp: Date.now()
         });
-        
+
         return powerup;
     }
 }

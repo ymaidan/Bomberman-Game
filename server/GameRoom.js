@@ -1,6 +1,6 @@
 // game state management
 class GameRoom {
-    constructor(roomId){
+    constructor(roomId) {
         this.roomId = roomId
         this.players = new Map()
         this.maxPlayers = 4
@@ -9,16 +9,16 @@ class GameRoom {
         this.explosions = [] // Store explosion effects temporarily
         this.powerups = []
         this.gameStartTime = null
-        
+
         // 🧪 TEST MODE: Set to true for empty maps, false for normal gameplay
         this.testMode = false; // Change this to false for normal gameplay
 
         // player positions
         this.cornerPositions = [
-            {x: 1, y: 1, facing: "down", corner: "top-left"}, // Top-left corner --> player 1
-            {x: 13 , y: 1, facing: "down", corner: "top-right"}, // Top-right corner --> player 2
-            {x: 1, y: 11, facing: "up", corner: "bottom-left"}, // Bottom-left corner  --> player 3
-            {x: 13, y: 11, facing: "up", corner: "bottom-right"}, // bottom-right corner --> player 4
+            { x: 1, y: 1, facing: "down", corner: "top-left" }, // Top-left corner --> player 1
+            { x: 13, y: 1, facing: "down", corner: "top-right" }, // Top-right corner --> player 2
+            { x: 1, y: 11, facing: "up", corner: "bottom-left" }, // Bottom-left corner  --> player 3
+            { x: 13, y: 11, facing: "up", corner: "bottom-right" }, // bottom-right corner --> player 4
         ]
 
         // Add the missing character assignments array
@@ -31,7 +31,7 @@ class GameRoom {
     }
 
     // if user need to join the room then we need to check if the room is full or not, otherwise we can add the user to the room with default position
-    addPlayer(playerId, PlayerData){
+    addPlayer(playerId, PlayerData) {
         if (this.players.size >= this.maxPlayers) {
             return false; // Room is full
         }
@@ -60,7 +60,6 @@ class GameRoom {
         return true; // Player added successfully
     }
 
-
     // update player facing dir 
     updatePlayerFacing(playerId, newX, newY) {
         const player = this.players.get(playerId)
@@ -83,8 +82,6 @@ class GameRoom {
         // Update player position
         player.x = newX
         player.y = newY
-
-       
     }
 
     // Update player position and facing (for push movements)
@@ -130,7 +127,7 @@ class GameRoom {
     getAllPlayers() {
         return Array.from(this.players.values());
     }
-    
+
     // Check if the room is full
     isFull() {
         return this.players.size >= this.maxPlayers;
@@ -146,17 +143,17 @@ class GameRoom {
         if (this.players.size >= 2) {
             this.gameState = 'playing';
             this.gameStartTime = new Date();
-            
+
             // Clear any existing bombs from previous game
             this.bombs.clear();
-            
+
             // 🆕 Generate the map once on server
             this.mapGrid = this.generateGameMap();
-            
+
             console.log(`✅ Game started in room ${this.roomId} with ${this.players.size} players`);
             return true;
         }
-        
+
         console.log(`❌ Cannot start game in room ${this.roomId} - not enough players (${this.players.size})`);
         return false;
     }
@@ -166,11 +163,11 @@ class GameRoom {
         const rows = 13;
         const cols = 15;
         const grid = [];
-        
+
         if (this.testMode) {
             // 🧪 TEST MODE: Create empty map for testing player pushing
             console.log('🧪 SERVER: Generating TEST MAP (no internal walls) for movement testing');
-            
+
             for (let y = 0; y < rows; y++) {
                 const row = [];
                 for (let x = 0; x < cols; x++) {
@@ -183,12 +180,12 @@ class GameRoom {
                 }
                 grid.push(row);
             }
-            
+
             console.log('🧪 SERVER: Test map generated - empty field for easy movement testing');
         } else {
             // NORMAL MODE: Create regular Bomberman map
             console.log('🎮 SERVER: Generating NORMAL MAP with walls and blocks');
-            
+
             // Step 1: Create basic structure (walls and empty)
             for (let y = 0; y < rows; y++) {
                 const row = [];
@@ -201,11 +198,11 @@ class GameRoom {
                 }
                 grid.push(row);
             }
-            
+
             // Step 2: Add random destructible blocks
             this.addRandomBlocks(grid, rows, cols);
         }
-        
+
         console.log('🗺️ SERVER: Generated map for room', this.roomId);
         return grid;
     }
@@ -216,19 +213,19 @@ class GameRoom {
         if (x === 0 || x === cols - 1 || y === 0 || y === rows - 1) {
             return true;
         }
-        
+
         // Internal grid pattern (classic Bomberman)
         if (x % 2 === 0 && y % 2 === 0) {
             return true;
         }
-        
+
         return false;
     }
 
     // 🆕 ADD THIS METHOD - Add random blocks
     addRandomBlocks(grid, rows, cols) {
         const blockDensity = 0.35; // 35% of empty spaces get blocks
-        
+
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 // Only place blocks in empty spaces
@@ -237,7 +234,7 @@ class GameRoom {
                     if (this.isStartingSafeZone(x, y)) {
                         continue; // Keep safe zones clear
                     }
-                    
+
                     // Randomly place blocks
                     if (Math.random() < blockDensity) {
                         grid[y][x] = 'block';
@@ -245,34 +242,34 @@ class GameRoom {
                 }
             }
         }
-        
+
         // Ensure starting positions are clear
         grid[1][1] = 'empty';           // Top-left
-        grid[1][cols-2] = 'empty';      // Top-right  
-        grid[rows-2][1] = 'empty';      // Bottom-left
-        grid[rows-2][cols-2] = 'empty'; // Bottom-right
-        
+        grid[1][cols - 2] = 'empty';      // Top-right  
+        grid[rows - 2][1] = 'empty';      // Bottom-left
+        grid[rows - 2][cols - 2] = 'empty'; // Bottom-right
+
         console.log('📦 SERVER: Blocks added to map');
     }
 
     // 🆕 ADD THIS METHOD - Safe zone detection
     isStartingSafeZone(x, y) {
         const startingPositions = [
-            {x: 1, y: 1},      // Top-left
-            {x: 13, y: 1},     // Top-right  
-            {x: 1, y: 11},     // Bottom-left
-            {x: 13, y: 11}     // Bottom-right
+            { x: 1, y: 1 },      // Top-left
+            { x: 13, y: 1 },     // Top-right  
+            { x: 1, y: 11 },     // Bottom-left
+            { x: 13, y: 11 }     // Bottom-right
         ];
-        
+
         const safeRadius = 1; // 1 cell radius around starting position
-        
+
         for (let start of startingPositions) {
             const distance = Math.abs(x - start.x) + Math.abs(y - start.y);
             if (distance <= safeRadius) {
                 return true;
             }
         }
-        
+
         return false;
     }
 
@@ -318,7 +315,7 @@ class GameRoom {
         // Check player bomb limit (default 1, can be increased by power-ups)
         const playerBombs = Array.from(this.bombs.values())
             .filter(bomb => bomb.playerId === playerId && !bomb.exploded);
-        
+
         const bombLimit = player.maxBombs || 1;
         if (playerBombs.length >= bombLimit) {
             console.log('💣 SERVER: Player has reached bomb limit');
@@ -345,7 +342,7 @@ class GameRoom {
     }
 
     getPlayerAtPosition(x, y) {
-        return Array.from(this.players.values()).find(player => 
+        return Array.from(this.players.values()).find(player =>
             player.x === x && player.y === y
         );
     }
@@ -355,32 +352,26 @@ class GameRoom {
         return this.players.size >= 2 && Array.from(this.players.values()).every(player => player.isReady);
     }
 
-    /**
-     * Get all alive players
-     */
+    // Get all alive players
     getAlivePlayers() {
-        return Array.from(this.players.values()).filter(player => 
+        return Array.from(this.players.values()).filter(player =>
             !player.isEliminated && player.lives > 0
         );
     }
 
-    /**
-     * Get eliminated players
-     */
+    // Get eliminated players
     getEliminatedPlayers() {
-        return Array.from(this.players.values()).filter(player => 
+        return Array.from(this.players.values()).filter(player =>
             player.isEliminated || player.lives <= 0
         );
     }
 
-    /**
-     * Reset player states for a new game
-     */
+    // Reset player states for a new game
     resetPlayerStates() {
         for (const player of this.players.values()) {
             const playerIndex = player.playerNumber - 1;
             const cornerPosition = this.cornerPositions[playerIndex];
-            
+
             // Reset player to initial state
             player.lives = 3;
             player.isEliminated = false;
@@ -392,10 +383,9 @@ class GameRoom {
             player.maxBombs = 1;
             player.flameRange = 1;
         }
-        
+
         console.log(`🔄 GAME: Reset all player states in room ${this.roomId}`);
     }
 }
-
 
 module.exports = GameRoom;

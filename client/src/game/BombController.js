@@ -1,4 +1,3 @@
-// Updated BombController for real-time multiplayer
 import Bomb from './Bomb.js';
 
 export default class BombController {
@@ -7,16 +6,16 @@ export default class BombController {
         this.gameState = gameState;
         this.bombs = new Map();
         this.explosions = new Map();
-        
+
         // Setup network listeners for real-time sync
         this.setupNetworkListeners();
-        
+
         console.log('💣 BOMB: Multiplayer controller initialized');
     }
 
     placeBomb() {
         console.log('💣 BOMB: Place bomb request started');
-        
+
         // Check network connection
         if (!this.networkManager || !this.networkManager.socket || !this.networkManager.isConnected) {
             console.warn('💣 BOMB: Not connected to server, using local fallback');
@@ -26,7 +25,7 @@ export default class BombController {
         const state = this.gameState.getState();
         const players = state.players || [];
         const currentPlayer = players.find(p => p.id === this.networkManager.playerId);
-        
+
         if (!currentPlayer) {
             console.warn('💣 BOMB: Current player not found in game state');
             console.log('💣 BOMB: Available players:', players.map(p => ({ id: p.id, nickname: p.nickname })));
@@ -39,8 +38,7 @@ export default class BombController {
         // Client-side validations
         const activeBombs = Array.from(this.bombs.values()).filter(b => b.playerId === currentPlayer.id && !b.isExploded());
         const playerMaxBombs = currentPlayer.maxBombs || 1;
-        
-        
+
         if (activeBombs.length >= playerMaxBombs) {
             console.log('💣 BOMB: Player has reached bomb limit:', activeBombs.length, '/', playerMaxBombs);
             return false;
@@ -62,10 +60,10 @@ export default class BombController {
                 x: currentPlayer.x,
                 y: currentPlayer.y
             });
-            
+
             console.log('💣 BOMB: BOMB_PLACED message sent to server successfully');
             return true;
-            
+
         } catch (error) {
             console.error('💣 BOMB: Error sending bomb placement:', error);
             return this.placeLocalBomb();
@@ -75,17 +73,17 @@ export default class BombController {
     // Local fallback when server is not available
     placeLocalBomb() {
         console.log('💣 BOMB: Placing LOCAL bomb (server not available)');
-        
+
         const state = this.gameState.getState();
         const players = state.players || [];
         let currentPlayer = players.find(p => p.id === this.networkManager?.playerId) || players[0];
-        
+
         if (!currentPlayer) {
             currentPlayer = { id: 'demo', x: 1, y: 1 };
         }
 
         const flameRange = currentPlayer.flameRange || 1;
-        
+
         const bomb = new Bomb({
             id: `local_bomb_${Date.now()}`,
             x: currentPlayer.x,
@@ -97,7 +95,7 @@ export default class BombController {
 
         this.bombs.set(bomb.id, bomb);
         console.log('💣 BOMB: Local bomb placed');
-        
+
         setTimeout(() => this.explodeBomb(bomb.id), 3000);
         this.triggerReRender();
         return true;
@@ -107,21 +105,21 @@ export default class BombController {
     explodeBomb(bombId) {
         const bomb = this.bombs.get(bombId);
         if (!bomb) return;
-        
+
         console.log('💥 EXPLOSION: Exploding bomb', bombId);
-        
+
         const state = this.gameState.getState();
         const mapGrid = state.mapGrid;
-        
+
         if (!mapGrid) return;
 
         // Calculate explosion cells
         const explosionCells = bomb.getExplosionCells(mapGrid);
-        
+
         // Create new map with destroyed blocks
         const newMapGrid = mapGrid.map(row => [...row]);
         const destroyedBlocks = [];
-        
+
         explosionCells.forEach(cell => {
             if (cell.destroysBlock && mapGrid[cell.y] && mapGrid[cell.y][cell.x] === 'block') {
                 console.log('📦 BLOCK: Destroying block at', cell.x, cell.y);
@@ -129,7 +127,7 @@ export default class BombController {
                 destroyedBlocks.push({ x: cell.x, y: cell.y });
             }
         });
-        
+
         // Update game state immediately
         if (destroyedBlocks.length > 0) {
             console.log('📦 BLOCKS: Removed', destroyedBlocks.length, 'blocks');
@@ -138,20 +136,20 @@ export default class BombController {
                 mapGrid: newMapGrid
             });
         }
-        
+
         // Remove bomb and add explosion effect
         this.bombs.delete(bombId);
-        
+
         const explosion = {
             id: `explosion_${bombId}`,
             cells: explosionCells,
             startTime: Date.now(),
             destroyedBlocks: destroyedBlocks
         };
-        
+
         this.explosions.set(explosion.id, explosion);
         this.triggerReRender();
-        
+
         // Remove explosion effect
         setTimeout(() => {
             this.explosions.delete(explosion.id);
@@ -203,7 +201,7 @@ export default class BombController {
         // Listen for bomb explosions - ONLY handle visual effects and bomb removal
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
             console.log('💥 EXPLOSION: Received BOMB_EXPLODED from server:', data);
-            
+
             // Set bomb isActive to false in game state bombs array
             if (data.bombId) {
                 const state = this.gameState.getState();
@@ -234,7 +232,7 @@ export default class BombController {
 
             // Handle explosion effects - ONLY handle visual effects here
             this.handleExplosionEffects(data);
-            
+
             // Trigger re-render
             this.triggerReRender();
         });
@@ -255,7 +253,7 @@ export default class BombController {
     }
 
     getBombAt(x, y) {
-        return Array.from(this.bombs.values()).find(bomb => 
+        return Array.from(this.bombs.values()).find(bomb =>
             bomb.x === x && bomb.y === y && !bomb.isExploded()
         );
     }
@@ -265,7 +263,7 @@ export default class BombController {
      */
     handleExplosionEffects(data) {
         console.log('💥 BOMB: Handling explosion effects:', data);
-        
+
         // Store explosion data for rendering with correct structure
         const explosionId = `explosion_${Date.now()}`;
         const explosionData = {
@@ -276,9 +274,9 @@ export default class BombController {
             range: data.range,
             timestamp: Date.now()
         };
-        
+
         this.explosions.set(explosionId, explosionData);
-        
+
         console.log('💥 BOMB: Stored explosion data:', explosionData);
         console.log('💥 BOMB: Active explosions:', this.explosions.size);
 
@@ -288,7 +286,7 @@ export default class BombController {
             console.log('💥 BOMB: Removed explosion', explosionId);
             this.triggerReRender();
         }, 800);
-        
+
         // Trigger immediate re-render to show explosion
         this.triggerReRender();
     }
@@ -301,11 +299,11 @@ export default class BombController {
             if (!explosion.cells) return false;
             return explosion.cells.some(cell => cell.x === x && cell.y === y);
         });
-        
+
         if (inExplosion) {
             console.log(`💥 EXPLOSION: Position (${x},${y}) is in explosion`);
         }
-        
+
         return inExplosion;
     }
 

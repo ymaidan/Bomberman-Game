@@ -1,4 +1,3 @@
-// MovementController.js
 // Simple, reliable movement system
 
 import { DOM } from '../framework/index.js';
@@ -9,47 +8,47 @@ export default class MovementController {
         this.gameState = gameState;
         this.isMovementEnabled = false;
         this.isInitialized = true;
-        
+
         // Movement state tracking
         this.currentPosition = { x: 0, y: 0 };
         this.currentFacing = 'down';
-        
+
         // Callback for when movement updates happen (for animations)
         this.onMovementUpdate = null;
-        
+
         console.log('🎮 MOVEMENT: Simple controller initialized');
     }
-    
+
     // Enable/disable movement
     enableMovement(enable = true) {
         this.isMovementEnabled = enable;
         console.log('🎮 MOVEMENT: Movement', enable ? 'ENABLED' : 'DISABLED');
     }
-    
+
     // Check if user is currently typing in an input field
     isTypingInInput() {
         const activeElement = document.activeElement;
         return activeElement && (
-            activeElement.tagName === 'INPUT' || 
-            activeElement.tagName === 'TEXTAREA' || 
+            activeElement.tagName === 'INPUT' ||
+            activeElement.tagName === 'TEXTAREA' ||
             activeElement.contentEditable === 'true'
         );
     }
-    
+
     // 🔧 SIMPLIFIED: Move player - server handles all push logic
     movePlayer(direction) {
         console.log('🎮 MOVEMENT: movePlayer called with direction:', direction);
-        
+
         const state = this.gameState.getState();
         const currentPlayer = this.getCurrentPlayer(state);
-        
+
         if (!currentPlayer) {
             console.warn('🎮 MOVEMENT: No current player found');
             return;
         }
-        
+
         console.log('🎮 MOVEMENT: Current player:', currentPlayer.nickname, 'at', `(${currentPlayer.x},${currentPlayer.y})`);
-        
+
         // Calculate new position
         const newPosition = this.calculateNewPosition(currentPlayer, direction);
 
@@ -58,23 +57,23 @@ export default class MovementController {
             console.warn('🎮 MOVEMENT: Invalid move attempted');
             return;
         }
-        
+
         // Powerup collection is now handled server-side
 
         console.log('game state before move:', this.gameState.getState());
 
         console.log('🎮 MOVEMENT: Attempting move to:', `(${newPosition.x},${newPosition.y})`);
-        
+
         // Send movement to server - server will handle all collision and push logic
         this.sendMovementToServer(newPosition.x, newPosition.y, direction);
     }
-    
+
     // Calculate new position based on current position and direction
     calculateNewPosition(player, direction) {
         let newX = player.x;
         let newY = player.y;
-        
-        switch(direction) {
+
+        switch (direction) {
             case 'up':
                 newY = Math.max(0, player.y - 1);
                 break;
@@ -88,24 +87,24 @@ export default class MovementController {
                 newX = Math.min(14, player.x + 1);
                 break;
         }
-        
+
         return { x: newX, y: newY };
     }
-    
+
     // Check if the move is valid (not into walls/blocks)
     isValidMove(newPosition, state) {
         const mapGrid = state.mapGrid;
-        
+
         if (!mapGrid) {
             return false;
         }
-        
+
         // Check bounds
         if (newPosition.y < 0 || newPosition.y >= mapGrid.length ||
             newPosition.x < 0 || newPosition.x >= mapGrid[0].length) {
             return false;
         }
-        
+
         // Check if the cell is walkable
         const cellType = mapGrid[newPosition.y][newPosition.x];
         // check if there ia a bomb at the new position
@@ -119,7 +118,7 @@ export default class MovementController {
         } else {
             console.log('✅ MOVEMENT: Can move to', newPosition.x, newPosition.y, 'cell type:', cellType);
         }
-        
+
         return isWalkable;
     }
 
@@ -149,7 +148,7 @@ export default class MovementController {
         if (pushDir) {
             const newX = blockedPlayer.x + pushDir.dx;
             const newY = blockedPlayer.y + pushDir.dy;
-            
+
             // Check if the direct push position is valid
             if (this.isPositionValid(newX, newY, state)) {
                 return { x: newX, y: newY };
@@ -159,74 +158,74 @@ export default class MovementController {
         // If direct push failed, find the closest valid position using Manhattan distance
         let bestPosition = null;
         let shortestDistance = Infinity;
-        
+
         // Check all adjacent positions
         for (const dir of directions) {
             const newX = blockedPlayer.x + dir.dx;
             const newY = blockedPlayer.y + dir.dy;
-            
+
             if (this.isPositionValid(newX, newY, state)) {
                 const distance = this.getManhattanDistance(
-                    blockedPlayer.x, blockedPlayer.y, 
+                    blockedPlayer.x, blockedPlayer.y,
                     newX, newY
                 );
-                
+
                 if (distance < shortestDistance) {
                     shortestDistance = distance;
                     bestPosition = { x: newX, y: newY };
                 }
             }
         }
-        
+
         return bestPosition;
     }
 
     // Check if a position is valid (within bounds, not wall, not occupied by another player)
     isPositionValid(x, y, state) {
         const mapGrid = state.mapGrid;
-        
+
         // Check bounds
         if (y < 0 || y >= mapGrid.length || x < 0 || x >= mapGrid[0].length) {
             return false;
         }
-        
+
         // Check if the cell is walkable (not wall or block)
         const cellType = mapGrid[y][x];
         if (cellType !== 'empty') {
             return false;
         }
-        
+
         // Check if there's already a player at this position
         const playerAtPosition = this.getPlayerAtPosition(x, y, state);
         if (playerAtPosition) {
             return false;
         }
-        
+
         return true;
     }
-    
+
     // Get the current player from game state
     getCurrentPlayer(state) {
         const players = state.players || [];
         return players.find(player => player.id === this.networkManager.playerId);
     }
-    
+
     // Send movement data to server
     sendMovementToServer(x, y, facing) {
         if (!this.networkManager || !this.networkManager.isConnected) {
             console.warn('🎮 MOVEMENT: Not connected to server');
             return;
         }
-        
+
         const movementData = {
             x: x,
             y: y,
             facing: facing,
             timestamp: Date.now()
         };
-        
+
         console.log('🎮 MOVEMENT: Sending to server:', movementData);
-        
+
         try {
             this.networkManager.socket.emit(this.networkManager.messageTypes.PLAYER_MOVE, movementData);
         } catch (error) {
@@ -240,7 +239,7 @@ export default class MovementController {
             console.warn('🎮 MOVEMENT: Not connected to server');
             return;
         }
-        
+
         const pushData = {
             type: 'push',
             currentPlayer: {
@@ -257,9 +256,9 @@ export default class MovementController {
             },
             timestamp: Date.now()
         };
-        
+
         console.log('🎮 MOVEMENT: Sending push movement to server:', pushData);
-        
+
         try {
             // Use the dedicated PLAYER_PUSH message type
             this.networkManager.socket.emit(this.networkManager.messageTypes.PLAYER_PUSH, pushData);
@@ -267,11 +266,11 @@ export default class MovementController {
             console.error('💥 MOVEMENT: Error sending push movement:', error);
         }
     }
-    
+
     // Setup listener for incoming player movements from server
     setupNetworkListeners() {
         if (!this.networkManager) return;
-        
+
         this.networkManager.on('playerMove', (data) => {
             this.handlePlayerMoveFromServer(data);
         });
@@ -281,25 +280,25 @@ export default class MovementController {
             this.handlePlayerPushFromServer(data);
         });
     }
-    
+
     // 🔧 ENHANCED: Handle server movement - supports both regular and push moves
     handlePlayerMoveFromServer(data) {
         console.log('🎮 MOVEMENT: Received from server:', data);
-        
+
         // Check if this is a push movement
         if (data.type === 'push') {
             this.handlePlayerPushFromServer(data);
             return;
         }
-        
+
         const state = this.gameState.getState();
         const players = state.players || [];
-        
+
         // Find the player for animation
         const currentPlayer = players.find(p => p.id === data.playerId);
         const fromX = currentPlayer ? currentPlayer.x : data.x;
         const fromY = currentPlayer ? currentPlayer.y : data.y;
-        
+
         // Update the moved player's position
         const updatedPlayers = players.map(player => {
             if (player.id === data.playerId) {
@@ -312,7 +311,7 @@ export default class MovementController {
             }
             return player;
         });
-        
+
         // Update state
         this.gameState.setState({
             ...state,
@@ -320,7 +319,7 @@ export default class MovementController {
             // Preserve existing powerUps to prevent them from disappearing
             powerUps: state.powerUps || []
         });
-        
+
         // Trigger animation if position changed
         if (this.onMovementUpdate && (fromX !== data.x || fromY !== data.y)) {
             this.onMovementUpdate(data.playerId, fromX, fromY, data.x, data.y);
@@ -330,20 +329,20 @@ export default class MovementController {
     // Handle push movements from server
     handlePlayerPushFromServer(data) {
         console.log('🎮 MOVEMENT: Received push movement from server:', data);
-        
+
         const state = this.gameState.getState();
         const players = state.players || [];
-        
+
         // Find both players for animation tracking
         const currentPlayer = players.find(p => p.id === data.currentPlayer.id);
         const pushedPlayer = players.find(p => p.id === data.pushedPlayer.id);
-        
+
         // Track old positions for animations
         const currentFromX = currentPlayer ? currentPlayer.x : data.currentPlayer.x;
         const currentFromY = currentPlayer ? currentPlayer.y : data.currentPlayer.y;
         const pushedFromX = pushedPlayer ? pushedPlayer.x : data.pushedPlayer.x;
         const pushedFromY = pushedPlayer ? pushedPlayer.y : data.pushedPlayer.y;
-        
+
         // Update both players' positions
         const updatedPlayers = players.map(player => {
             if (player.id === data.currentPlayer.id) {
@@ -363,7 +362,7 @@ export default class MovementController {
             }
             return player;
         });
-        
+
         // Update state
         this.gameState.setState({
             ...state,
@@ -371,7 +370,7 @@ export default class MovementController {
             // Preserve existing powerUps to prevent them from disappearing
             powerUps: state.powerUps || []
         });
-        
+
         // Trigger animations for both players if positions changed
         if (this.onMovementUpdate) {
             if (currentFromX !== data.currentPlayer.x || currentFromY !== data.currentPlayer.y) {
@@ -382,7 +381,7 @@ export default class MovementController {
             }
         }
     }
-    
+
     // Cleanup
     destroy() {
         console.log('🎮 MOVEMENT: Controller destroyed');

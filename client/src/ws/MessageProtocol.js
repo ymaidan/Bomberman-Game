@@ -23,8 +23,8 @@ export default class MessageProtocol {
             BOMB_PLACED: 'BOMB_PLACED',
             BOMB_EXPLODED: 'BOMB_EXPLODED',
             POWERUP_COLLECT: 'POWERUP_COLLECT',
-            
-           // chat messages
+
+            // chat messages
             CHAT_MESSAGE: 'CHAT_MESSAGE',
             CHAT_HISTORY: 'CHAT_HISTORY',
             CHAT_ERROR: 'CHAT_ERROR',
@@ -37,7 +37,7 @@ export default class MessageProtocol {
             ERROR: 'ERROR',
         }
     }
-    
+
     createChatMessage(message, roomId) {
         return {
             type: this.MESSAGE_TYPES.CHAT_MESSAGE,

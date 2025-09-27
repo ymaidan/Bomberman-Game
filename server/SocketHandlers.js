@@ -11,7 +11,7 @@ class SocketHandlers {
 
     handleJoinRoom(socket, data) {
         console.log('🔥 SERVER: Received JOIN_ROOM message from', socket.id, 'with data:', data);
-        
+
         try {
             const { nickname, roomId } = data;
             console.log('🔥 SERVER: Extracted nickname:', nickname, 'roomId:', roomId);
@@ -19,9 +19,9 @@ class SocketHandlers {
             // Validate nickname
             if (!nickname || nickname.trim().length < 2 || nickname.trim().length > 20) {
                 console.log('❌ SERVER: Invalid nickname length:', nickname?.trim()?.length);
-                socket.emit(MESSAGE_TYPES.ERROR, { 
-                    message: 'Nickname must be between 2 and 20 characters', 
-                    type: 'INVALID_NICKNAME' 
+                socket.emit(MESSAGE_TYPES.ERROR, {
+                    message: 'Nickname must be between 2 and 20 characters',
+                    type: 'INVALID_NICKNAME'
                 });
                 return;
             }
@@ -29,9 +29,9 @@ class SocketHandlers {
             // Check if player already in room
             if (this.roomManager.getPlayerRoom(socket.id)) {
                 console.log('❌ SERVER: Player already in room:', this.roomManager.getPlayerRoom(socket.id));
-                socket.emit(MESSAGE_TYPES.ERROR, { 
-                    message: 'You are already in a room', 
-                    type: 'ALREADY_IN_ROOM' 
+                socket.emit(MESSAGE_TYPES.ERROR, {
+                    message: 'You are already in a room',
+                    type: 'ALREADY_IN_ROOM'
                 });
                 return;
             }
@@ -55,18 +55,18 @@ class SocketHandlers {
             // Validate room state
             if (room.gameState !== 'waiting') {
                 console.log('❌ SERVER: Cannot join - game already in progress:', room.gameState);
-                socket.emit(MESSAGE_TYPES.ERROR, { 
-                    message: 'Game is already in progress. Please wait for the next game.', 
-                    type: 'GAME_IN_PROGRESS' 
+                socket.emit(MESSAGE_TYPES.ERROR, {
+                    message: 'Game is already in progress. Please wait for the next game.',
+                    type: 'GAME_IN_PROGRESS'
                 });
                 return;
             }
 
             if (room.isFull()) {
                 console.log('❌ SERVER: Room is full');
-                socket.emit(MESSAGE_TYPES.ERROR, { 
-                    message: 'Room is full (4/4 players)', 
-                    type: 'ROOM_FULL' 
+                socket.emit(MESSAGE_TYPES.ERROR, {
+                    message: 'Room is full (4/4 players)',
+                    type: 'ROOM_FULL'
                 });
                 return;
             }
@@ -75,9 +75,9 @@ class SocketHandlers {
             const existingPlayer = room.getAllPlayers().find(p => p.nickname === nickname.trim());
             if (existingPlayer) {
                 console.log('❌ SERVER: Nickname already taken:', nickname.trim());
-                socket.emit(MESSAGE_TYPES.ERROR, { 
-                    message: 'Nickname already taken in this room', 
-                    type: 'NICKNAME_TAKEN' 
+                socket.emit(MESSAGE_TYPES.ERROR, {
+                    message: 'Nickname already taken in this room',
+                    type: 'NICKNAME_TAKEN'
                 });
                 return;
             }
@@ -86,9 +86,9 @@ class SocketHandlers {
             const success = room.addPlayer(socket.id, { nickname: nickname.trim() });
             if (!success) {
                 console.log('❌ SERVER: Failed to add player to room');
-                socket.emit(MESSAGE_TYPES.ERROR, { 
-                    message: 'Failed to join room', 
-                    type: 'JOIN_FAILED' 
+                socket.emit(MESSAGE_TYPES.ERROR, {
+                    message: 'Failed to join room',
+                    type: 'JOIN_FAILED'
                 });
                 return;
             }
@@ -98,7 +98,7 @@ class SocketHandlers {
 
             const playerData = room.getPlayer(socket.id);
             const allPlayers = room.getAllPlayers();
-            
+
             // Notify player and others
             socket.emit(MESSAGE_TYPES.ROOM_JOINED, {
                 roomId: targetRoomId,
@@ -118,16 +118,16 @@ class SocketHandlers {
 
         } catch (error) {
             console.error('💥 SERVER ERROR in JOIN_ROOM:', error);
-            socket.emit(MESSAGE_TYPES.ERROR, { 
-                message: 'Server error occurred', 
-                type: 'SERVER_ERROR' 
+            socket.emit(MESSAGE_TYPES.ERROR, {
+                message: 'Server error occurred',
+                type: 'SERVER_ERROR'
             });
         }
     }
 
     handlePlayerReady(socket, data) {
         console.log('✅ SERVER: Player ready toggle from:', socket.id, 'data:', data);
-        
+
         const roomId = this.roomManager.getPlayerRoom(socket.id);
         if (!roomId) return;
 
@@ -144,13 +144,13 @@ class SocketHandlers {
 
         const newReadyState = data && data.isReady !== undefined ? data.isReady : !player.isReady;
         player.isReady = newReadyState;
-        
+
         console.log('✅ SERVER: Player', player.nickname, 'is now', newReadyState ? 'READY' : 'NOT READY');
 
         const allPlayers = room.getAllPlayers();
         const readyCount = allPlayers.filter(p => p.isReady).length;
         const totalCount = allPlayers.length;
-        
+
         this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_READY, {
             players: allPlayers,
             readyCount: readyCount,
@@ -183,7 +183,7 @@ class SocketHandlers {
         // Correct map bounds: 15 cols (0-14), 13 rows (0-12)
         const newX = data.x !== undefined ? Math.max(0, Math.min(14, data.x)) : player.x;
         const newY = data.y !== undefined ? Math.max(0, Math.min(12, data.y)) : player.y;
-        
+
         // Check if the new position is valid (not into walls)
         if (!room.isValidPosition(newX, newY)) {
             console.log(`🚫 SERVER: Invalid move attempted by ${socket.id} to (${newX},${newY})`);
@@ -198,14 +198,14 @@ class SocketHandlers {
             });
             return;
         }
-        
+
         // Check if there's another player at the target position
         const blockedByPlayer = room.getPlayerAtPosition(newX, newY);
         if (blockedByPlayer && blockedByPlayer.id !== socket.id) {
             console.log(`🚫 SERVER: Movement blocked by player ${blockedByPlayer.id} at (${newX},${newY}) - cannot move through other players`);
             // Can't move through other players - just update facing direction
             room.updatePlayerPosition(socket.id, player.x, player.y, data.facing || player.facing);
-            
+
             this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
                 playerId: socket.id,
                 x: player.x,
@@ -216,7 +216,7 @@ class SocketHandlers {
             });
             return;
         }
-        
+
         // Valid move - update player position and facing
         room.updatePlayerFacing(socket.id, newX, newY);
 
@@ -242,7 +242,7 @@ class SocketHandlers {
 
     handlePlayerLeave(socket) {
         console.log('🚪 SERVER: Player leaving:', socket.id);
-        
+
         const roomId = this.roomManager.getPlayerRoom(socket.id);
         if (!roomId) return;
 
@@ -250,7 +250,7 @@ class SocketHandlers {
         if (!room) return;
 
         const player = room.getPlayer(socket.id);
-        
+
         if (player) {
             room.removePlayer(socket.id);
             this.roomManager.removePlayerRoom(socket.id);
@@ -275,13 +275,13 @@ class SocketHandlers {
             // 🔧 NEW: Handle timer logic when player leaves
             if (remainingPlayerCount > 1) {
                 console.log('🛑 SERVER: Player left, stopping timers and re-evaluating room state');
-                
+
                 // Clear all existing timers
                 this.roomManager.clearAllTimers(roomId);
-                
+
                 // Clear all bombs in the room
                 this.bombManager.clearRoomBombs(roomId);
-                
+
                 // Notify clients that timers have been stopped
                 this.io.to(roomId).emit(MESSAGE_TYPES.TIMER_EXPIRED, {
                     message: 'A player left the room. Timers have been reset.',
@@ -293,9 +293,9 @@ class SocketHandlers {
                 setTimeout(() => {
                     const currentPlayers = room.getAllPlayers();
                     const currentReadyCount = currentPlayers.filter(p => p.isReady).length;
-                    
+
                     console.log(`🔄 SERVER: Re-evaluating room after player left: ${currentPlayers.length} players, ${currentReadyCount} ready`);
-                    
+
                     if (currentPlayers.length >= 2) {
                         if (currentReadyCount === currentPlayers.length) {
                             console.log('🚀 SERVER: All remaining players are ready - starting countdown!');
@@ -308,24 +308,24 @@ class SocketHandlers {
                         console.log('⚠️ SERVER: Only 1 player remaining - no timers needed');
                     }
                 }, 500); // Small delay to ensure state is consistent
-                
+
             } else if (remainingPlayerCount === 1) {
                 console.log('⚠️ SERVER: Only 1 player remaining - clearing all timers');
                 this.roomManager.clearAllTimers(roomId);
-                
+
                 // Notify the remaining player
                 this.io.to(roomId).emit(MESSAGE_TYPES.TIMER_EXPIRED, {
                     message: 'Waiting for more players to join...',
                     playerCount: remainingPlayerCount,
                     type: 'WAITING_FOR_PLAYERS'
                 });
-                
+
             } else if (remainingPlayerCount === 0) {
                 console.log('🗑️ SERVER: No players remaining - room will be cleaned up');
                 this.roomManager.clearAllTimers(roomId);
             }
         }
-        
+
         setTimeout(() => this.roomManager.cleanUpEmptyRooms(), 1000);
     }
 
@@ -354,13 +354,11 @@ class SocketHandlers {
         }
     }
 
-
-
     // Handle chat messages
     handleChatMessage(socket, data) {
         console.log('📥 SERVER: Received CHAT_MESSAGE event from', socket.id);
         console.log('📥 SERVER: Message data:', data);
-        
+
         try {
             const { message, roomId } = data;
             const playerRoomId = this.roomManager.getPlayerRoom(socket.id);
@@ -425,7 +423,7 @@ class SocketHandlers {
 
             // Rate limiting
             const now = Date.now();
-            if(player.lastChatTime && now - player.lastChatTime < 1000) {
+            if (player.lastChatTime && now - player.lastChatTime < 1000) {
                 console.error('❌ SERVER: Rate limit exceeded for chat message');
                 socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
                     message: 'You are sending messages too fast. Please wait a moment.',
@@ -458,14 +456,14 @@ class SocketHandlers {
             room.chatHistory.push(chatMessage);
 
             if (room.chatHistory.length > 100) {
-               room.chatHistory = room.chatHistory.slice(-100);
+                room.chatHistory = room.chatHistory.slice(-100);
             }
 
             // Emit to all players in the room
             this.io.to(playerRoomId).emit(MESSAGE_TYPES.CHAT_MESSAGE, chatMessage);
-            
+
             console.log(`💬 SERVER: Chat message from ${player.nickname}: "${message}" sent to ${room.getAllPlayers().length} players`);
-            
+
         } catch (error) {
             console.error('💥 SERVER ERROR in CHAT_MESSAGE:', error);
             socket.emit(MESSAGE_TYPES.CHAT_ERROR, {
@@ -473,27 +471,24 @@ class SocketHandlers {
                 type: 'SERVER_ERROR'
             });
         }
-      
     }
 
-    /**
-     * Check if player collected any powerups at their current position
-     */
+    // Check if player collected any powerups at their current position
     checkPowerUpCollection(room, player) {
         const availablePowerups = room.powerups.filter(powerup => !powerup.collected);
-        
+
         for (let powerup of availablePowerups) {
             if (powerup.x === player.x && powerup.y === player.y) {
                 // Mark powerup as collected
                 powerup.collected = true;
                 powerup.collectedBy = player.id;
                 powerup.collectionTime = Date.now();
-                
+
                 // Apply powerup effect to player
                 this.applyPowerUpEffect(player, powerup);
-                
+
                 console.log(`⚡ SERVER: Player ${player.nickname} collected ${powerup.type} powerup at (${powerup.x},${powerup.y})`);
-                
+
                 // Broadcast powerup collection to all players in room
                 this.io.to(room.roomId).emit('POWERUP_COLLECTED', {
                     powerupId: powerup.id,
@@ -504,7 +499,7 @@ class SocketHandlers {
                     y: powerup.y,
                     timestamp: Date.now()
                 });
-                
+
                 // Also broadcast updated player stats
                 this.io.to(room.roomId).emit('PLAYER_POWERUP_UPDATE', {
                     playerId: player.id,
@@ -513,15 +508,13 @@ class SocketHandlers {
                     flameRange: player.flameRange,
                     timestamp: Date.now()
                 });
-                
+
                 break; // Only collect one powerup per move
             }
         }
     }
 
-    /**
-     * Apply powerup effect to player
-     */
+    // Apply powerup effect to player
     applyPowerUpEffect(player, powerup) {
         switch (powerup.type) {
             case 'bomb':

@@ -18,7 +18,7 @@ export default class NetworkManager {
         return new Promise((resolve, reject) => {
             try {
                 this.socket = io(serverUrl);
-                
+
                 this.socket.on('connect', () => {
                     this.isConnected = true;
                     this.playerId = this.socket.id;
@@ -89,9 +89,6 @@ export default class NetworkManager {
             this.emit('timerExpired', data);
         });
 
-
-
-
         // { chat event handlers 🤡}
 
         // on chat message received, emit 'chatMessage' event
@@ -149,7 +146,7 @@ export default class NetworkManager {
     // Join a room with nickname
     joinRoom(nickname, roomId = null) {
         console.log('🔗 NetworkManager joinRoom called with:', { nickname, roomId, connected: this.isConnected });
-        
+
         if (!this.isConnected) {
             console.error('❌ Not connected to server when trying to join room');
             throw new Error('Not connected to server');
@@ -166,7 +163,7 @@ export default class NetworkManager {
     // Leave current room
     leaveRoom() {
         if (!this.isConnected || !this.roomId) return;
-        
+
         this.socket.emit(this.messageTypes.LEAVE_ROOM);
         this.roomId = null;
     }
@@ -174,15 +171,12 @@ export default class NetworkManager {
     // Mark player as ready/unready with toggle support
     playerReady(isReady = true) {
         if (!this.isConnected || !this.roomId) return;
-        
+
         console.log('📤 Sending PLAYER_READY with state:', isReady);
         this.socket.emit(this.messageTypes.PLAYER_READY, {
             isReady: isReady
         });
     }
-
-
-
 
     // Send chat message
 
@@ -191,7 +185,7 @@ export default class NetworkManager {
         console.log('📤 NETWORK: isConnected:', this.isConnected);
         console.log('📤 NETWORK: roomId:', this.roomId);
         console.log('📤 NETWORK: socket exists:', !!this.socket);
-        
+
         if (!this.isConnected || !this.roomId) {
             console.error('❌ NETWORK: Not connected or no room joined');
             console.error('❌ NETWORK: isConnected:', this.isConnected);
@@ -217,23 +211,15 @@ export default class NetworkManager {
                 message: message.trim(),
                 roomId: this.roomId,
             });
-            
+
             console.log('✅ NETWORK: CHAT_MESSAGE event emitted successfully');
             return true;
-            
+
         } catch (error) {
             console.error('💥 NETWORK: Error emitting chat message:', error);
             return false;
         }
     }
-
-
-
-
-
-
-
-
 
     // Generic event handler system
     on(event, handler) {
@@ -246,7 +232,7 @@ export default class NetworkManager {
     // Remove event handler
     off(event, handler) {
         if (!this.eventHandlers.has(event)) return;
-        
+
         const handlers = this.eventHandlers.get(event);
         const index = handlers.indexOf(handler);
         if (index > -1) {
@@ -257,7 +243,7 @@ export default class NetworkManager {
     // Emit event to handlers
     emit(event, data) {
         if (!this.eventHandlers.has(event)) return;
-        
+
         this.eventHandlers.get(event).forEach(handler => {
             try {
                 handler(data);

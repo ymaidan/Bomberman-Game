@@ -6,6 +6,6 @@ export default class PerformanceMonitor {
         this.lastTime = 0;
         this.frameCount = 0;
     }
-    
+
     // Performance tracking methods will be added in later tasks
 } 

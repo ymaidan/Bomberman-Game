@@ -1,4 +1,3 @@
-// Player.js
 // Player class
 // Not useed until now but could be useful for managing player state
 export default class Player {
