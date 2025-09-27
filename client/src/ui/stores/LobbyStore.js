@@ -30,12 +30,10 @@ export function setupLobbyStoreSubscription(store, onUpdate) {
         );
 
         if (!onlyNicknameChanged) {
-            console.log('🔄 UI state changed, triggering render');
+            ``
             if (onUpdate) {
                 onUpdate();
             }
-        } else {
-            console.log('🔄 Only nickname changed, skipping re-render to preserve focus');
         }
     });
 }

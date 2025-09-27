@@ -1,4 +1,3 @@
-// NetworkManager.js
 // Manages socket connection & events
 import MessageProtocol from './MessageProtocol.js';
 
@@ -70,7 +69,6 @@ export default class NetworkManager {
             this.emit('gameStartTimer', data);
         });
 
-        // Add player ready handler
         this.socket.on(this.messageTypes.PLAYER_READY, (data) => {
             this.emit('playerReady', data);
         });
@@ -84,22 +82,18 @@ export default class NetworkManager {
             this.emit('error', data);
         });
 
-        // Add timer expiration handler
         this.socket.on(this.messageTypes.TIMER_EXPIRED, (data) => {
             this.emit('timerExpired', data);
         });
 
         // { chat event handlers 🤡}
-
         // on chat message received, emit 'chatMessage' event
         this.socket.on(this.messageTypes.CHAT_MESSAGE, (data) => {
-            console.log('📥 Received chat message:', data)
             this.emit('chatMessage', data)
         })
 
 
         this.socket.on(this.messageTypes.CHAT_HISTORY, (data) => {
-            console.log('📜 Received chat history:', data)
             this.emit('chatHistory', data)
         })
 
@@ -110,54 +104,43 @@ export default class NetworkManager {
 
         // Player movement events
         this.socket.on(this.messageTypes.PLAYER_MOVE, (data) => {
-            console.log('🎮 Received player movement:', data)
             this.emit('playerMove', data)
         })
 
-        // Add these new event handlers in the setupGameEventHandlers method
         this.socket.on(this.messageTypes.PLAYER_DAMAGED, (data) => {
-            console.log('💥 Received player damage:', data);
             this.emit('playerDamaged', data);
         });
 
         // Handle game end events
         this.socket.on(this.messageTypes.GAME_END, (data) => {
-            console.log('🏁 Game ended:', data);
             this.emit('gameEnd', data);
         });
 
         // Powerup events
         this.socket.on('POWERUP_SPAWNED', (data) => {
-            console.log('⚡ Powerup spawned:', data);
             this.emit('powerupSpawned', data);
         });
 
         this.socket.on('POWERUP_COLLECTED', (data) => {
-            console.log('⚡ Powerup collected:', data);
             this.emit('powerupCollected', data);
         });
 
         this.socket.on('PLAYER_POWERUP_UPDATE', (data) => {
-            console.log('⚡ Player powerup stats updated:', data);
             this.emit('playerPowerupUpdate', data);
         });
     }
 
     // Join a room with nickname
     joinRoom(nickname, roomId = null) {
-        console.log('🔗 NetworkManager joinRoom called with:', { nickname, roomId, connected: this.isConnected });
-
         if (!this.isConnected) {
             console.error('❌ Not connected to server when trying to join room');
             throw new Error('Not connected to server');
         }
 
-        console.log('📤 Emitting JOIN_ROOM message:', { nickname, roomId });
         this.socket.emit(this.messageTypes.JOIN_ROOM, {
             nickname: nickname,
             roomId: roomId
         });
-        console.log('✅ JOIN_ROOM message sent');
     }
 
     // Leave current room
@@ -172,19 +155,13 @@ export default class NetworkManager {
     playerReady(isReady = true) {
         if (!this.isConnected || !this.roomId) return;
 
-        console.log('📤 Sending PLAYER_READY with state:', isReady);
         this.socket.emit(this.messageTypes.PLAYER_READY, {
             isReady: isReady
         });
     }
 
     // Send chat message
-
     sendChatMessage(message) {
-        console.log('📤 NETWORK: sendChatMessage called with:', message);
-        console.log('📤 NETWORK: isConnected:', this.isConnected);
-        console.log('📤 NETWORK: roomId:', this.roomId);
-        console.log('📤 NETWORK: socket exists:', !!this.socket);
 
         if (!this.isConnected || !this.roomId) {
             console.error('❌ NETWORK: Not connected or no room joined');
@@ -199,20 +176,12 @@ export default class NetworkManager {
             return false;
         }
 
-        console.log('📤 NETWORK: Emitting CHAT_MESSAGE event...');
-        console.log('📤 NETWORK: Message type:', this.messageTypes.CHAT_MESSAGE);
-        console.log('📤 NETWORK: Message data:', {
-            message: message.trim(),
-            roomId: this.roomId,
-        });
-
         try {
             this.socket.emit(this.messageTypes.CHAT_MESSAGE, {
                 message: message.trim(),
                 roomId: this.roomId,
             });
 
-            console.log('✅ NETWORK: CHAT_MESSAGE event emitted successfully');
             return true;
 
         } catch (error) {
@@ -221,7 +190,6 @@ export default class NetworkManager {
         }
     }
 
-    // Generic event handler system
     on(event, handler) {
         if (!this.eventHandlers.has(event)) {
             this.eventHandlers.set(event, []);

@@ -14,17 +14,10 @@ export default class Map {
         this.waitingForServerMap = true;
         this.powerUps = [];
 
-        console.log('🗺️ MAP: Initializing Map component');
-        console.log('🗺️ MAP: GameState provided:', !!gameState);
-        console.log('🗺️ MAP: NetworkManager provided:', !!networkManager);
-
         // Initialize animation controller first
         this.animationController = new AnimationController();
-        // 🔧 REMOVE: Don't override speed, use default 150ms
-        // this.animationController.setAnimationSpeed(8);
-        console.log('🎬 MAP: Animation controller initialized');
 
-        // Initialize chat component with proper error handling
+        // Initialize chat component
         try {
             if (!this.networkManager) {
                 console.warn('🗺️ MAP: NetworkManager not available, creating dummy chat');
@@ -35,7 +28,6 @@ export default class Map {
                 };
             } else {
                 this.chat = new Chat(this.networkManager, this.animationController);
-                console.log('🗺️ MAP: Chat component initialized with animation controller');
             }
         } catch (error) {
             console.error('❌ MAP: Failed to initialize Chat component:', error);
@@ -49,7 +41,6 @@ export default class Map {
 
         // Initialize bomb controller
         this.bombController = new BombController(this.networkManager, this.gameState);
-        console.log('💣 MAP: BombController initialized');
 
         // Add bomb updates to AnimationController reference:
         this.animationController.map = this; // Give AnimationController access to this map instance
@@ -59,39 +50,30 @@ export default class Map {
             this.renderWithoutStateUpdate();
         });
 
-        console.log('🎬 MAP: Animation controller initialized');
-
         // Initialize movement controller WITHOUT setting up its own listeners
         try {
             this.movementController = new MovementController(this.networkManager, this.gameState);
 
             // Set up movement update callback to handle animations instead of immediate re-renders
             this.movementController.onMovementUpdate = (playerId, fromX, fromY, toX, toY) => {
-                console.log('🎮 MAP: Movement update received for animation', { playerId, fromX, fromY, toX, toY });
                 this.animationController.animatePlayerMovement(playerId, fromX, fromY, toX, toY);
             };
-
-            console.log('✅ MAP: Movement controller initialized successfully');
         } catch (error) {
             console.error('❌ MAP: Failed to initialize movement controller:', error);
         }
 
-        // 🔧 FIX: Setup ONE unified keyboard handler for ALL keys
+        // Setup ONE unified keyboard handler for ALL keys
         this.setupUnifiedKeyboardHandler();
 
         // Setup network listeners for movement
         this.setupNetworkListeners();
-
-        console.log('🗺️ MAP: Map component initialization complete');
     }
 
     // Method to trigger re-render from external updates
     triggerReRender() {
         if (this.onUpdate) {
-            console.log('🎮 MAP: Triggering onUpdate callback');
             this.onUpdate();
         } else {
-            console.log('🎮 MAP: No onUpdate callback set, calling main render directly');
             // Fallback: try to call the global render function
             if (window.changePhase) {
                 // Force a re-render by changing to the same phase
@@ -109,14 +91,10 @@ export default class Map {
         }
     }
 
-    // 🔧 FIX: ONE unified keyboard handler for ALL keys (chat + movement)
+    // ONE unified keyboard handler for ALL keys (chat + movement)
     setupUnifiedKeyboardHandler() {
-        console.log('🔧 MAP: Setting up UNIFIED keyboard handler using framework');
-
-        // 🔧 FIX: Use framework's DOM.on with document for ALL key handling
+        // Use framework's DOM.on with document for ALL key handling
         DOM.on(document, 'keydown', (e) => {
-            console.log('🔧 MAP: Unified keydown captured:', e.key);
-
             // Handle CHAT keys first (higher priority)
             if (this.handleChatKeys(e)) {
                 return; // Chat key was handled, don't process movement
@@ -130,8 +108,6 @@ export default class Map {
             // Handle MOVEMENT keys if chat didn't consume the event
             this.handleMovementKeys(e);
         });
-
-        console.log('✅ MAP: Unified keyboard handler set up using framework DOM.on');
     }
 
     // Handle chat-specific keys (T and ESC)
@@ -139,7 +115,6 @@ export default class Map {
         // Toggle chat with 'T' key (when not typing)
         if (e.key.toLowerCase() === 't' && !this.isTypingInInput()) {
             e.preventDefault();
-            console.log('🔧 MAP: T key detected - toggling chat');
             this.chat.toggleChat();
             return true; // Key was consumed
         }
@@ -147,7 +122,6 @@ export default class Map {
         // Close chat with 'Escape' key
         if (e.key === 'Escape' && this.chat.isVisible) {
             e.preventDefault();
-            console.log('🔧 MAP: Escape key detected - closing chat');
             this.chat.toggleChat();
             return true; // Key was consumed
         }
@@ -155,32 +129,23 @@ export default class Map {
         return false; // Key was not consumed
     }
 
-    // Fix the handleBombKeys method around line 143:
     handleBombKeys(e) {
-        console.log('💣 BOMB: handleBombKeys called, key:', e.key);
-
         if (this.isTypingInInput()) {
-            console.log('💣 BOMB: User is typing, ignoring');
             return false;
         }
 
         const key = e.key.toLowerCase();
-        console.log('💣 BOMB: Processed key:', key);
 
         if (key === ' ') { // Spacebar
             e.preventDefault();
-            console.log('💣 BOMB: Spacebar detected, preventDefault called');
 
             if (!this.bombController) {
                 console.error('💣 BOMB: BombController not found!');
                 return true;
             }
 
-            console.log('💣 BOMB: BombController exists, calling placeBomb');
-
             try {
                 const result = this.bombController.placeBomb();
-                console.log('💣 BOMB: placeBomb result:', result);
             } catch (error) {
                 console.error('💣 BOMB: Error in placeBomb:', error);
             }
@@ -195,13 +160,11 @@ export default class Map {
     handleMovementKeys(e) {
         // Don't handle movement if user is typing
         if (this.isTypingInInput()) {
-            console.log('🎮 MAP: User typing, ignoring movement keys');
             return;
         }
 
         // Don't handle movement if movement is disabled
         if (!this.movementController || !this.movementController.isMovementEnabled) {
-            console.log('🎮 MAP: Movement disabled, ignoring movement keys');
             return;
         }
 
@@ -229,8 +192,6 @@ export default class Map {
         }
 
         if (direction) {
-            console.log('🎮 MAP: Valid movement key detected:', key, '→', direction);
-
             // Prevent default behavior for arrow keys to stop page scrolling
             if (e.key.startsWith('Arrow')) {
                 e.preventDefault();
@@ -253,40 +214,31 @@ export default class Map {
 
         // Listen for player damage events
         this.networkManager.on('playerDamaged', (data) => {
-            console.log('💥 MAP: RECEIVED PLAYER_DAMAGED EVENT:', data);
-            console.log('💥 MAP: Affected players:', data.affectedPlayers);
             this.handlePlayerDamage(data);
         });
 
         // Listen for game end
         this.networkManager.on('gameEnd', (data) => {
-            console.log('🏁 MAP: Game ended:', data);
             this.handleGameEnd(data);
         });
 
         // Listen for powerup events
         this.networkManager.on('powerupSpawned', (data) => {
-            console.log('⚡ MAP: Powerup spawned:', data);
             this.handlePowerupSpawned(data);
         });
 
         this.networkManager.on('powerupCollected', (data) => {
-            console.log('⚡ MAP: Powerup collected:', data);
             this.handlePowerupCollected(data);
         });
 
         this.networkManager.on('playerPowerupUpdate', (data) => {
-            console.log('⚡ MAP: Player powerup update:', data);
             this.handlePlayerPowerupUpdate(data);
         });
 
-        // Listen for bomb explosions to handle player damage - ONLY IN MAP.JS
+        // Listen for bomb explosions to handle player damage
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
-            console.log('💥 MAP: BOMB_EXPLODED received in Map.js:', data);
-
             // Handle player damage if any players were affected
             if (data.affectedPlayers && data.affectedPlayers.length > 0) {
-                console.log('💥 MAP: Processing affected players:', data.affectedPlayers);
                 // Handle player damage directly from bomb explosion
                 this.handlePlayerDamage({
                     affectedPlayers: data.affectedPlayers,
@@ -296,7 +248,6 @@ export default class Map {
 
             // Also update player positions if included in the explosion data
             if (data.players) {
-                console.log('💥 MAP: Updating player positions from explosion data');
                 const state = this.gameState.getState();
                 this.gameState.setState({
                     ...state,
@@ -306,7 +257,7 @@ export default class Map {
                 });
             }
 
-            // Force a re-render to show explosion effects and updated player states
+            // Force a re-render to show explosion effects
             setTimeout(() => {
                 this.triggerReRender();
             }, 50);
@@ -314,7 +265,6 @@ export default class Map {
 
         // Listen for immediate player state updates
         this.networkManager.socket.on('PLAYER_STATE_UPDATE', (data) => {
-            console.log('🔄 MAP: PLAYER_STATE_UPDATE received:', data);
             const state = this.gameState.getState();
             this.gameState.setState({
                 ...state,
@@ -330,10 +280,8 @@ export default class Map {
 
     // Enable movement controller
     enableMovement() {
-        console.log('🗺️ MAP: Enabling movement controller');
         if (this.movementController) {
             this.movementController.enableMovement(true);
-            console.log('✅ MAP: Movement controller enabled');
         } else {
             console.error('❌ MAP: Movement controller not found!');
         }
@@ -383,7 +331,6 @@ export default class Map {
         return grid;
     }
 
-    // Add this new method to Map.js
     addRandomBlocks(grid, rows, cols) {
         const blockDensity = 0.3; // 30% of empty spaces become blocks
 
@@ -405,7 +352,6 @@ export default class Map {
         }
     }
 
-    // Add this helper method to Map.js
     isNearStartingPosition(x, y) {
         const startingPositions = [
             { x: 1, y: 1 },      // Top-left
@@ -453,7 +399,7 @@ export default class Map {
         ])
     }
 
-    // 🔧 NEW: Simple player sprite that uses the cell's flex centering
+    // Simple player sprite that uses the cell's flex centering
     createSimplePlayerSprite(player) {
         const info = this.getPlayerCharacterInfo(player);
         const spritePath = `./assets/images/characters/${info.sprite}-${info.facing}.png`;
@@ -484,7 +430,7 @@ export default class Map {
         ]);
     }
 
-    // 🔧 NEW: Animated player sprite with CSS transforms for smooth movement
+    // Animated player sprite with CSS transforms for smooth movement
     createAnimatedPlayerSprite(player) {
         const spritePath = `./assets/images/characters/${player.sprite}-${player.facing}.png`;
 
@@ -501,9 +447,6 @@ export default class Map {
         // Position player at the exact grid position using CSS Grid coordinates
         const gridX = currentX + 1; // CSS Grid is 1-indexed
         const gridY = currentY + 1; // CSS Grid is 1-indexed
-
-        // Debug logging
-        console.log(`🎯 POSITIONING: Player ${player.nickname} at grid (${currentX},${currentY}) → CSS Grid (${gridX},${gridY})`);
 
         const style = `
             position: absolute;
@@ -539,15 +482,8 @@ export default class Map {
         ])
     }
 
-    // Add this new method to your Map class (after createCharacterSprite method)
     renderCellContent(cellType, x, y) {
         const children = [];
-
-        // Debug map updates
-        if (cellType === 'empty' && this.lastCellType && this.lastCellType[`${x},${y}`] === 'block') {
-            console.log('📦 BLOCK: Cell', x, y, 'changed from block to empty (destroyed!)');
-            // Powerup spawning is now handled server-side
-        }
 
         // Store cell type for comparison
         if (!this.lastCellType) this.lastCellType = {};
@@ -570,11 +506,9 @@ export default class Map {
                 children.push(DOM.createElement('div', {
                     style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 30px; z-index: 5; background: rgba(255,0,0,0.1);'
                 }, ['💣']));
-
-                console.log('💣 BOMB: Rendering bomb', bomb.id, 'at', x, y, 'by player', bomb.playerId);
             }
 
-            // Check for explosions - ENHANCED
+            // Check for explosions
             if (this.bombController.isPositionInExplosion(x, y)) {
                 children.push(DOM.createElement('div', {
                     class: 'explosion-effect',
@@ -619,7 +553,6 @@ export default class Map {
         }, children);
     }
 
-    // Add bomb rendering method:
     renderBomb(bomb) {
         const imageName = bomb.getStageImageName();
         if (!imageName) return null; // Bomb has exploded
@@ -632,7 +565,6 @@ export default class Map {
         });
     }
 
-    // Add explosion rendering method:
     renderExplosion() {
         return DOM.createElement('img', {
             src: 'assets/images/bombs/explosion.png',
@@ -655,28 +587,16 @@ export default class Map {
             player.nickname
         );
 
-        console.log('🗺️ MAP: Rendering with validated players:', this.players.map(p => ({
-            name: p.nickname || 'Unknown',
-            character: p.character?.name || p.sprite || 'Unknown',
-            position: `(${p.x || 0},${p.y || 0})`,
-            facing: p.facing || 'down',
-            lives: p.lives || 0
-        })));
-
         // Handle map loading and updates
         if (!this.mapGrid || this.mapGrid !== state.mapGrid) {
             if (state.mapGrid) {
-                console.log('🗺️ MAP: Updating map grid (blocks may have been destroyed)');
                 this.mapGrid = state.mapGrid;
             } else if (window.gameData && window.gameData.mapGrid) {
-                console.log('🗺️ MAP: Using server-provided map from window.gameData');
                 this.mapGrid = window.gameData.mapGrid;
                 this.gameState.setState({ mapGrid: this.mapGrid });
             } else if (!this.waitingForServerMap) {
-                console.log('🗺️ MAP: Generating fallback map');
                 this.mapGrid = this.generateMap();
             } else {
-                console.log('🗺️ MAP: Waiting for server map...');
                 return this.renderLoadingMap();
             }
         }
@@ -815,32 +735,23 @@ export default class Map {
             this.bombController.destroy();
         }
 
-        // 🔧 FIX: Clean up framework event handlers properly
+        // Clean up framework event handlers properly
         DOM.off(document, 'keydown');
-        console.log('🔧 MAP: Framework unified keyboard handler cleaned up');
-
-        console.log('🗑️ MAP: Map component destroyed');
     }
 
-    // Handle player damage events with immediate UI updates
+    // Handle player damage events
     handlePlayerDamage(data) {
-        console.log('💥 MAP: Processing player damage:', data);
-        console.log('💥 MAP: Affected players details:', data.affectedPlayers);
-
         const state = this.gameState.getState();
-        console.log('💥 MAP: Current player states before damage:', state.players.map(p => `${p.nickname}: ${p.lives} lives`));
 
         // Use window.Map to explicitly reference the built-in Map constructor
         const damageMap = new window.Map();
         data.affectedPlayers.forEach(dp => {
             damageMap.set(dp.playerId, dp);
-            console.log(`💔 Damage data for ${dp.nickname}: lives ${dp.livesRemaining}, eliminated: ${dp.isEliminated}`);
         });
 
         const updatedPlayers = state.players.map(player => {
             const damagedPlayer = damageMap.get(player.id);
             if (damagedPlayer) {
-                console.log(`💔 Updating ${player.nickname}: ${player.lives} -> ${damagedPlayer.livesRemaining} lives`);
 
                 // Update player state with immediate life change
                 const updatedPlayer = {
@@ -864,23 +775,18 @@ export default class Map {
                     if (cornerPosition) {
                         updatedPlayer.x = cornerPosition.x;
                         updatedPlayer.y = cornerPosition.y;
-                        console.log(`🔄 Respawning ${player.nickname} at (${updatedPlayer.x}, ${updatedPlayer.y})`);
                     }
                 } else if (damagedPlayer.isEliminated || damagedPlayer.livesRemaining <= 0) {
                     // Move eliminated player off map
                     updatedPlayer.x = -1;
                     updatedPlayer.y = -1;
                     updatedPlayer.isEliminated = true;
-                    console.log(`💀 Eliminating ${player.nickname}`);
                 }
 
                 return updatedPlayer;
             }
             return player;
         });
-
-        // IMMEDIATE state update - this should trigger re-render
-        console.log('💥 MAP: Setting new player states immediately:', updatedPlayers.map(p => `${p.nickname}: ${p.lives} lives, eliminated: ${p.isEliminated}`));
 
         this.gameState.setState({
             ...state,
@@ -907,8 +813,6 @@ export default class Map {
 
     // Handle game end events
     handleGameEnd(data) {
-        console.log('🏆 MAP: Handling game end', data);
-
         // Update game state
         const state = this.gameState.getState();
         this.gameState.setState({
@@ -1107,8 +1011,6 @@ export default class Map {
 
         // Add to body
         document.body.appendChild(gameEndScreen);
-
-        console.log('🎉 Game end screen displayed successfully');
     }
 
     // Render player info panel showing lives
@@ -1215,7 +1117,6 @@ export default class Map {
     // Handle powerup spawned from server
     handlePowerupSpawned(data) {
         const { powerup } = data;
-        console.log('⚡ MAP: Adding powerup to game state:', powerup);
 
         const state = this.gameState.getState();
         const updatedPowerups = [...(state.powerUps || []), {
@@ -1239,7 +1140,6 @@ export default class Map {
     // Handle powerup collected from server
     handlePowerupCollected(data) {
         const { powerupId } = data;
-        console.log('⚡ MAP: Marking powerup as collected:', powerupId);
 
         const state = this.gameState.getState();
         const updatedPowerups = (state.powerUps || []).map(powerup =>
@@ -1258,7 +1158,6 @@ export default class Map {
     // Handle player powerup stats update from server
     handlePlayerPowerupUpdate(data) {
         const { playerId, speed, maxBombs, flameRange } = data;
-        console.log('⚡ MAP: Updating player powerup stats:', data);
 
         const state = this.gameState.getState();
         const updatedPlayers = state.players.map(player => {

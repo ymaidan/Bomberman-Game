@@ -11,7 +11,7 @@ class GameRoom {
         this.gameStartTime = null
 
         // 🧪 TEST MODE: Set to true for empty maps, false for normal gameplay
-        this.testMode = false; // Change this to false for normal gameplay
+        this.testMode = false;
 
         // player positions
         this.cornerPositions = [
@@ -87,7 +87,7 @@ class GameRoom {
     // Update player position and facing (for push movements)
     updatePlayerPosition(playerId, newX, newY, facing) {
         const player = this.players.get(playerId);
-        if (!player) return false; // Player not found
+        if (!player) return false;
 
         // Update player position and facing
         player.x = newX;
@@ -147,7 +147,7 @@ class GameRoom {
             // Clear any existing bombs from previous game
             this.bombs.clear();
 
-            // 🆕 Generate the map once on server
+            // Generate the map once on server
             this.mapGrid = this.generateGameMap();
 
             console.log(`✅ Game started in room ${this.roomId} with ${this.players.size} players`);
@@ -158,7 +158,7 @@ class GameRoom {
         return false;
     }
 
-    // 🆕 ADD THIS METHOD - Generate map on server
+    // Generate map on server
     generateGameMap() {
         const rows = 13;
         const cols = 15;
@@ -207,7 +207,7 @@ class GameRoom {
         return grid;
     }
 
-    // 🆕 ADD THIS METHOD - Fixed wall positions
+    // Fixed wall positions
     isFixedWallPosition(x, y, cols, rows) {
         // Border walls
         if (x === 0 || x === cols - 1 || y === 0 || y === rows - 1) {
@@ -222,7 +222,7 @@ class GameRoom {
         return false;
     }
 
-    // 🆕 ADD THIS METHOD - Add random blocks
+    // Add random blocks
     addRandomBlocks(grid, rows, cols) {
         const blockDensity = 0.35; // 35% of empty spaces get blocks
 
@@ -252,7 +252,7 @@ class GameRoom {
         console.log('📦 SERVER: Blocks added to map');
     }
 
-    // 🆕 ADD THIS METHOD - Safe zone detection
+    // Safe zone detection
     isStartingSafeZone(x, y) {
         const startingPositions = [
             { x: 1, y: 1 },      // Top-left
@@ -347,7 +347,6 @@ class GameRoom {
         );
     }
 
-    // Keep the old method for reference but rename it
     canStartGameIfAllReady() {
         return this.players.size >= 2 && Array.from(this.players.values()).every(player => player.isReady);
     }

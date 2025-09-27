@@ -1,4 +1,3 @@
-// src/ui/Lobby.js
 import { StateError } from '../framework/core/errors.js';
 import NetworkManager from '../ws/NetworkManager.js';
 import { createLobbyStore, setupLobbyStoreSubscription } from './stores/LobbyStore.js';
@@ -9,20 +8,20 @@ import { LobbyRenderer } from './renderers/LobbyRenderer.js';
 export default class Lobby {
     constructor(gameState) {
         this.gameState = gameState;
-        
+
         this.lobbyStore = createLobbyStore();
-        
+
         setupLobbyStoreSubscription(this.lobbyStore, () => {
             if (this.onUpdate) {
                 this.onUpdate();
             }
         });
-        
+
         this.networkManager = new NetworkManager();
         this.timerManager = new LobbyTimerManager(this.lobbyStore);
         this.networkHandler = new LobbyNetworkHandler(this.networkManager, this.lobbyStore, this.timerManager);
         this.renderer = new LobbyRenderer(this.lobbyStore, this.networkManager);
-        
+
         this.networkHandler.setupHandlers();
         this.connectToServer();
     }
@@ -35,26 +34,22 @@ export default class Lobby {
 
     async connectToServer() {
         try {
-            console.log('🔗 Attempting to connect to server...');
             this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isConnecting: true, error: null } });
-            
+
             await this.networkManager.connect();
-            console.log('✅ Connected to server successfully');
-            
+
             this.lobbyStore.setState({ ui: { ...this.lobbyStore.getState().ui, isConnecting: false } });
-            
+
         } catch (error) {
             console.error('❌ Failed to connect to server:', error);
             const frameworkError = new StateError('Failed to connect to server. Please refresh the page.');
-            this.lobbyStore.setState({ 
-                ui: { ...this.lobbyStore.getState().ui, error: frameworkError.message, isConnecting: false } 
+            this.lobbyStore.setState({
+                ui: { ...this.lobbyStore.getState().ui, error: frameworkError.message, isConnecting: false }
             });
         }
     }
 
     render() {
-        console.log('🎨 RENDER: currentView =', this.currentView);
-        
         if (this.currentView === 'nickname') {
             return this.renderer.renderNicknameScreen(
                 this.isConnecting,
@@ -73,8 +68,6 @@ export default class Lobby {
 
     joinGame() {
         try {
-            console.log('🎮 Join Game clicked!');
-            
             let finalNickname = this.nickname.trim();
             if (!finalNickname) {
                 finalNickname = this.renderer.generateRandomNickname();
@@ -82,10 +75,7 @@ export default class Lobby {
                     ui: { ...this.lobbyStore.getState().ui, nickname: finalNickname }
                 });
             }
-            
-            console.log('🎮 Attempting to join with nickname:', finalNickname);
-            console.log('🎮 NetworkManager connected:', this.networkManager.isConnected);
-            
+
             if (!this.networkManager.isConnected) {
                 console.error('❌ Not connected to server!');
                 this.lobbyStore.setState({
@@ -93,10 +83,9 @@ export default class Lobby {
                 });
                 return;
             }
-            
-            console.log('🎮 Sending JOIN_ROOM message...');
+
             this.networkManager.joinRoom(finalNickname);
-            
+
         } catch (error) {
             console.error('❌ Failed to join game:', error);
             this.lobbyStore.setState({
@@ -107,10 +96,8 @@ export default class Lobby {
 
     leaveRoom() {
         try {
-            console.log('🚪 Leaving room...');
-            
             this.timerManager.clearAllTimers();
-            
+
             this.lobbyStore.setState({
                 ui: {
                     ...this.lobbyStore.getState().ui,
@@ -126,17 +113,15 @@ export default class Lobby {
                     countdownTimer: 0
                 }
             });
-            
+
             if (this.networkManager) {
                 this.networkManager.leaveRoom();
             }
-            
-            console.log('✅ Left room successfully');
-            
+
             if (this.onUpdate) {
                 this.onUpdate();
             }
-            
+
         } catch (error) {
             console.error('❌ Failed to leave room:', error);
             this.lobbyStore.setState({
@@ -148,7 +133,7 @@ export default class Lobby {
     destroy() {
         this.timerManager.destroy();
         this.networkManager.disconnect();
-        
+
         this.lobbyStore.setState({
             ui: {
                 currentView: 'nickname',

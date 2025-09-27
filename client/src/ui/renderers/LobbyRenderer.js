@@ -10,10 +10,10 @@ export class LobbyRenderer {
         const adjectives = ['Cool', 'Fast', 'Smart', 'Epic', 'Super', 'Mega', 'Pro', 'Elite', 'Fire', 'Ice'];
         const nouns = ['Bomber', 'Player', 'Hero', 'Ninja', 'Master', 'Champion', 'Warrior', 'Legend', 'Star', 'Force'];
         const numbers = Math.floor(Math.random() * 999) + 1;
-        
+
         const adjective = adjectives[Math.floor(Math.random() * adjectives.length)];
         const noun = nouns[Math.floor(Math.random() * nouns.length)];
-        
+
         return `${adjective}${noun}${numbers}`;
     }
 
@@ -47,12 +47,9 @@ export class LobbyRenderer {
         const joinButton = DOM.createElement('button', {
             class: 'join-btn active',
             onclick: () => {
-                console.log('🎮 JOIN BUTTON CLICKED!');
                 onJoinGame();
             }
         }, ['🎮 Join Game']);
-
-        console.log('🔧 Join button created:', joinButton);
 
         return DOM.createElement('div', { class: 'lobby-screen' }, [
             DOM.createElement('div', { class: 'game-logo' }, [
@@ -70,7 +67,6 @@ export class LobbyRenderer {
                         this.lobbyStore.setSilent({
                             ui: { ...this.lobbyStore.getState().ui, nickname: e.target.value }
                         });
-                        console.log('🔤 Nickname updated silently:', e.target.value);
                     }
                 }),
                 joinButton,
@@ -78,17 +74,15 @@ export class LobbyRenderer {
                     class: 'auto-name-btn',
                     onclick: () => {
                         const randomName = this.generateRandomNickname();
-                        
+
                         this.lobbyStore.setSilent({
                             ui: { ...this.lobbyStore.getState().ui, nickname: randomName }
                         });
-                        
+
                         const inputField = document.querySelector('.nickname-input');
                         if (inputField) {
                             inputField.value = randomName;
                         }
-                        
-                        console.log('🎲 Generated random name:', randomName);
                     }
                 }, ['🎲 Generate Random Name'])
             ])
@@ -97,7 +91,7 @@ export class LobbyRenderer {
 
     renderWaitingRoom(players, onLeaveRoom) {
         const playerCount = players.length;
-        
+
         return DOM.createElement('div', { class: 'lobby-screen', key: 'waiting-room' }, [
             DOM.createElement('div', { class: 'waiting-header', key: 'header' }, [
                 DOM.createElement('h1', { key: 'title' }, ['💣 Waiting for Players 💣']),
@@ -113,12 +107,12 @@ export class LobbyRenderer {
                     }, ['🚪 Leave Room'])
                 ])
             ]),
-            
+
             DOM.createElement('div', { class: 'players-section', key: 'players' }, [
                 DOM.createElement('h3', { key: 'players-title' }, ['Connected Players:']),
-                DOM.createElement('div', { class: 'players-grid', key: 'players-grid' }, 
-                    players.map((player, index) => 
-                        DOM.createElement('div', { 
+                DOM.createElement('div', { class: 'players-grid', key: 'players-grid' },
+                    players.map((player, index) =>
+                        DOM.createElement('div', {
                             class: `player-card ${player.isReady ? 'ready' : 'not-ready'}`,
                             key: `player-${player.id || index}`
                         }, [
@@ -139,11 +133,10 @@ export class LobbyRenderer {
     createReadyButton(players) {
         const currentPlayer = players.find(p => p.id === this.networkManager.playerId);
         const isReady = currentPlayer ? currentPlayer.isReady : false;
-        
+
         return DOM.createElement('button', {
             class: isReady ? 'unready-btn' : 'ready-btn',
             onclick: () => {
-                console.log('🎮 Ready/Unready button clicked!');
                 this.toggleReady(players);
             }
         }, [isReady ? '❌ Unready' : '✅ Ready']);
@@ -158,16 +151,13 @@ export class LobbyRenderer {
                 });
                 return;
             }
-            
+
             const currentPlayer = players.find(p => p.id === this.networkManager.playerId);
             const isCurrentlyReady = currentPlayer ? currentPlayer.isReady : false;
             const newReadyState = !isCurrentlyReady;
-            
-            console.log(`🔄 Toggling ready state: ${isCurrentlyReady} → ${newReadyState}`);
-            
+
             this.networkManager.playerReady(newReadyState);
-            console.log('✅ Ready toggle sent to server');
-            
+
         } catch (error) {
             console.error('❌ Failed to toggle ready:', error);
             this.lobbyStore.setState({
@@ -183,23 +173,23 @@ export class LobbyRenderer {
         const isReadyCountdown = state.ui.isReadyCountdown;
         const countdownTimer = state.timer.countdownTimer;
         const countdownMessage = state.ui.countdownMessage;
-        
+
         return DOM.createElement('div', { class: 'ready-status-section' }, [
             DOM.createElement('div', { class: 'ready-info' }, [
                 `${readyPlayers}/${playerCount} players ready`
             ]),
-            
+
             DOM.createElement('div', { class: 'ready-message' }, [
                 allReady && playerCount >= 2
                     ? '🚀 All players ready! Starting game countdown...'
-                    : playerCount < 2 
+                    : playerCount < 2
                         ? '⏳ Waiting for more players to join...'
                         : '⏳ Waiting for all players to be ready... (or 20s timer will expire)'
             ]),
-            
+
             isReadyCountdown ? DOM.createElement('div', { class: 'ready-countdown-section' }, [
                 DOM.createElement('div', { class: 'ready-countdown-message' }, [
-                    allReady 
+                    allReady
                         ? 'All players ready! Game starting soon...'
                         : countdownMessage || 'Game starting soon...'
                 ]),
@@ -207,7 +197,7 @@ export class LobbyRenderer {
                     `🚀 Starting in ${Math.ceil(countdownTimer / 1000)}s`
                 ])
             ]) : null,
-            
+
             countdownTimer > 0 && !isReadyCountdown ? DOM.createElement('div', { class: 'timer-display' }, [
                 `⏰ Timer: ${Math.ceil(countdownTimer / 1000)}s remaining`
             ]) : null
@@ -219,26 +209,26 @@ export class LobbyRenderer {
         const timer = state.timer.countdownTimer;
         const isCountdown = state.ui.isReadyCountdown;
         const countdownMessage = state.ui.countdownMessage;
-        
+
         if (countdownMessage) {
-            return DOM.createElement('div', { 
+            return DOM.createElement('div', {
                 class: 'timer-message',
                 style: 'background: rgba(255, 165, 0, 0.2); border: 2px solid orange; padding: 10px; margin: 10px 0; border-radius: 5px; text-align: center; font-weight: bold; color: orange;'
             }, [countdownMessage]);
         }
-        
+
         if (timer > 0) {
             const seconds = Math.ceil(timer / 1000);
-            
+
             if (isCountdown) {
-                return DOM.createElement('div', { 
+                return DOM.createElement('div', {
                     class: 'ready-countdown-timer',
                     style: seconds <= 3 ? 'font-size: 28px; color: #ff4444; font-weight: bold; text-align: center; padding: 20px;' : 'font-size: 24px; color: #ffff00; font-weight: bold; text-align: center; padding: 15px;'
                 }, [
                     seconds <= 3 ? `🔥 ${seconds}! 🔥` : `🚀 Starting in ${seconds}s`
                 ]);
             } else {
-                return DOM.createElement('div', { 
+                return DOM.createElement('div', {
                     class: 'timer-display',
                     style: 'text-align: center; padding: 10px; color: #00ff00;'
                 }, [
@@ -246,7 +236,7 @@ export class LobbyRenderer {
                 ]);
             }
         }
-        
+
         return null;
     }
 }

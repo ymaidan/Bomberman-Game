@@ -1,5 +1,3 @@
-// Simple, reliable movement system
-
 import { DOM } from '../framework/index.js';
 
 export default class MovementController {
@@ -15,14 +13,11 @@ export default class MovementController {
 
         // Callback for when movement updates happen (for animations)
         this.onMovementUpdate = null;
-
-        console.log('🎮 MOVEMENT: Simple controller initialized');
     }
 
     // Enable/disable movement
     enableMovement(enable = true) {
         this.isMovementEnabled = enable;
-        console.log('🎮 MOVEMENT: Movement', enable ? 'ENABLED' : 'DISABLED');
     }
 
     // Check if user is currently typing in an input field
@@ -35,10 +30,8 @@ export default class MovementController {
         );
     }
 
-    // 🔧 SIMPLIFIED: Move player - server handles all push logic
+    // Move player - server handles all push logic
     movePlayer(direction) {
-        console.log('🎮 MOVEMENT: movePlayer called with direction:', direction);
-
         const state = this.gameState.getState();
         const currentPlayer = this.getCurrentPlayer(state);
 
@@ -46,8 +39,6 @@ export default class MovementController {
             console.warn('🎮 MOVEMENT: No current player found');
             return;
         }
-
-        console.log('🎮 MOVEMENT: Current player:', currentPlayer.nickname, 'at', `(${currentPlayer.x},${currentPlayer.y})`);
 
         // Calculate new position
         const newPosition = this.calculateNewPosition(currentPlayer, direction);
@@ -57,12 +48,6 @@ export default class MovementController {
             console.warn('🎮 MOVEMENT: Invalid move attempted');
             return;
         }
-
-        // Powerup collection is now handled server-side
-
-        console.log('game state before move:', this.gameState.getState());
-
-        console.log('🎮 MOVEMENT: Attempting move to:', `(${newPosition.x},${newPosition.y})`);
 
         // Send movement to server - server will handle all collision and push logic
         this.sendMovementToServer(newPosition.x, newPosition.y, direction);
@@ -110,14 +95,7 @@ export default class MovementController {
         // check if there ia a bomb at the new position
         const newGameState = this.gameState.getState();
         const bombAtPosition = newGameState.bombs && newGameState.bombs.find(bomb => bomb.x === newPosition.x && bomb.y === newPosition.y && bomb.isActive !== false);
-        // const isWalkable = cellType === 'empty';
         const isWalkable = cellType === 'empty' && !bombAtPosition;
-
-        if (!isWalkable) {
-            console.log('🚫 MOVEMENT: Cannot move to', newPosition.x, newPosition.y, 'cell type:', cellType);
-        } else {
-            console.log('✅ MOVEMENT: Can move to', newPosition.x, newPosition.y, 'cell type:', cellType);
-        }
 
         return isWalkable;
     }
@@ -224,8 +202,6 @@ export default class MovementController {
             timestamp: Date.now()
         };
 
-        console.log('🎮 MOVEMENT: Sending to server:', movementData);
-
         try {
             this.networkManager.socket.emit(this.networkManager.messageTypes.PLAYER_MOVE, movementData);
         } catch (error) {
@@ -257,10 +233,7 @@ export default class MovementController {
             timestamp: Date.now()
         };
 
-        console.log('🎮 MOVEMENT: Sending push movement to server:', pushData);
-
         try {
-            // Use the dedicated PLAYER_PUSH message type
             this.networkManager.socket.emit(this.networkManager.messageTypes.PLAYER_PUSH, pushData);
         } catch (error) {
             console.error('💥 MOVEMENT: Error sending push movement:', error);
@@ -281,10 +254,8 @@ export default class MovementController {
         });
     }
 
-    // 🔧 ENHANCED: Handle server movement - supports both regular and push moves
+    // Handle server movement - supports both regular and push moves
     handlePlayerMoveFromServer(data) {
-        console.log('🎮 MOVEMENT: Received from server:', data);
-
         // Check if this is a push movement
         if (data.type === 'push') {
             this.handlePlayerPushFromServer(data);
@@ -328,8 +299,6 @@ export default class MovementController {
 
     // Handle push movements from server
     handlePlayerPushFromServer(data) {
-        console.log('🎮 MOVEMENT: Received push movement from server:', data);
-
         const state = this.gameState.getState();
         const players = state.players || [];
 

@@ -4,87 +4,76 @@ export default class Chat {
     constructor(networkManager, animationController = null) {
         this.networkManager = networkManager;
         this.animationController = animationController; // Reference to animation controller
-        this.isVisible = false;  // 🔧 CHANGED: Start hidden by default (was true)
+        this.isVisible = false;  // Start hidden by default
         this.isMinimized = false;
         this.lastMessageCount = 0; // Track message count
         this.messageCheckInterval = null; // For polling
-        
+
         // Chat store using your framework
         this.chatStore = new Store({
             messages: [],
             currentMessage: '',
             unreadCount: 0
         });
-        
-        // 🆕 ADD STORE LISTENER for automatic re-rendering
+
+        // Add STORE LISTENER for automatic re-rendering
         this.chatStore.subscribe((newState, oldState) => {
-            console.log('💾 CHAT STORE: State changed');
-            console.log('💾 CHAT STORE: Old messages count:', oldState.messages?.length || 0);
-            console.log('💾 CHAT STORE: New messages count:', newState.messages?.length || 0);
-            
+
             // Only re-render if messages actually changed
             if (oldState.messages?.length !== newState.messages?.length) {
-                console.log('🔄 CHAT STORE: Messages changed, triggering re-render');
                 this.forceRerender();
             }
         });
-        
+
         // Setup chat event handlers
         this.setupChatHandlers();
-        
+
         // Auto-scroll flag
         this.shouldAutoScroll = true;
-        
+
         // Setup keyboard shortcuts
         this.setupKeyboardShortcuts();
-        
-        // 🆕 START MESSAGE POLLING for real-time updates
+
+        // START MESSAGE POLLING for real-time updates
         this.startMessagePolling();
     }
-    
+
     // Setup keyboard shortcuts
     setupKeyboardShortcuts() {
-        // Use your framework's event handling instead of regular addEventListener
         DOM.on(document, 'keydown', (e) => {
             // Toggle chat with 'T' key (when not typing in input)
             if (e.key.toLowerCase() === 't' && !this.isTypingInInput()) {
                 e.preventDefault();
-                console.log('T key pressed - toggling chat');
                 this.toggleChat();
             }
-            
+
             // Close chat with 'Escape' key
             if (e.key === 'Escape' && this.isVisible) {
                 e.preventDefault();
                 this.toggleChat();
             }
         });
-        console.log('🔧 Chat keyboard shortcuts set up using framework');
     }
-    
+
     // Check if user is currently typing in an input field
     isTypingInInput() {
         const activeElement = document.activeElement;
         return activeElement && (
-            activeElement.tagName === 'INPUT' || 
-            activeElement.tagName === 'TEXTAREA' || 
+            activeElement.tagName === 'INPUT' ||
+            activeElement.tagName === 'TEXTAREA' ||
             activeElement.contentEditable === 'true'
         );
     }
-    
-    // Setup WebSocket chat handlers with better unread counting
+
+    // Setup WebSocket chat handlers
     setupChatHandlers() {
-        console.log('🔧 CHAT: Setting up chat handlers');
-        
         // Check if networkManager is available
         if (!this.networkManager || !this.networkManager.on) {
             console.warn('🔧 CHAT: NetworkManager not available or missing methods');
             return;
         }
-        
+
         this.networkManager.on('chatMessage', (data) => {
-            console.log('📥 CHAT: Received message from NetworkManager:', data);
-            
             // Add message to store
             const currentMessages = this.chatStore.getState().messages;
             const newMessage = {
@@ -96,67 +85,53 @@ export default class Chat {
                 timestamp: data.timestamp,
                 type: data.type || 'player'
             };
-            
-            console.log('📝 CHAT: Adding new message:', newMessage);
-            
+
             // Update store with new message and handle unread count
             const shouldIncrementUnread = !this.isVisible || this.isMinimized;
             this.chatStore.setState({
                 messages: [...currentMessages, newMessage],
                 unreadCount: shouldIncrementUnread ? this.chatStore.getState().unreadCount + 1 : this.chatStore.getState().unreadCount
             });
-            
-            console.log('📝 CHAT: Store updated, total messages:', this.chatStore.getState().messages.length);
-            if (shouldIncrementUnread) {
-                console.log('CHAT: Incremented unread count to:', this.chatStore.getState().unreadCount);
-            }
-            
+
             // Force immediate re-render
-            console.log('🔄 CHAT: Forcing immediate re-render for new message');
             setTimeout(() => {
                 this.forceRerender();
                 this.scrollToBottom();
             }, 10);
         });
-        
+
         this.networkManager.on('chatHistory', (data) => {
-            console.log('📜 CHAT: Received history:', data);
             this.chatStore.setState({
                 messages: data.messages || []
             });
             this.forceRerender();
         });
-        
+
         this.networkManager.on('chatError', (data) => {
             console.error('❌ CHAT: Server error:', data);
             this.addSystemMessage(`Chat Error: ${data.message}`, 'error');
         });
-        
+
         // System message handlers
         this.networkManager.on('roomJoined', (data) => {
-            console.log('🏠 CHAT: Room joined');
             this.addSystemMessage('You joined the room. Say hello!', 'system');
         });
-        
+
         this.networkManager.on('playerJoined', (data) => {
-            console.log('👋 CHAT: Player joined:', data);
             this.addSystemMessage(`${data.player.nickname} joined the room`, 'join');
         });
-        
+
         this.networkManager.on('playerLeft', (data) => {
-            console.log('👋 CHAT: Player left:', data);
             this.addSystemMessage(`${data.nickname} left the room`, 'leave');
         });
-        
+
         this.networkManager.on('gameStart', () => {
-            console.log('🚀 CHAT: Game started');
             this.addSystemMessage('🚀 Game started! Good luck!', 'game');
         });
     }
-    
+
     // Add message to chat
     addMessage(messageData) {
-        console.log('📝 CHAT: Adding message:', messageData);
         const currentMessages = this.chatStore.getState().messages;
         const newMessage = {
             id: `msg_${Date.now()}_${Math.random()}`,
@@ -167,25 +142,19 @@ export default class Chat {
             timestamp: messageData.timestamp,
             type: messageData.type || 'player'
         };
-        
-        console.log('📝 CHAT: New message object:', newMessage);
-        
+
         this.chatStore.setState({
             messages: [...currentMessages, newMessage]
         });
-        
-        console.log('📝 CHAT: Updated messages count:', this.chatStore.getState().messages.length);
-        
+
         // Auto-scroll to bottom after adding message
         setTimeout(() => {
             this.scrollToBottom();
-            console.log('📜 CHAT: Auto-scrolled to bottom');
         }, 50);
     }
-    
+
     // Add system messages
     addSystemMessage(message, type = 'system') {
-        console.log('📢 CHAT: Adding system message:', message, 'type:', type);
         const systemMessage = {
             id: `sys_${Date.now()}_${Math.random()}`,
             playerId: 'system',
@@ -195,52 +164,37 @@ export default class Chat {
             timestamp: Date.now(),
             type: type
         };
-        
+
         const currentMessages = this.chatStore.getState().messages;
         this.chatStore.setState({
             messages: [...currentMessages, systemMessage]
         });
-        
-        console.log('📢 CHAT: System message added, total messages:', this.chatStore.getState().messages.length);
-        
+
         setTimeout(() => {
             this.scrollToBottom();
-            console.log('📜 CHAT: Auto-scrolled after system message');
         }, 50);
     }
-    
+
     // Send chat message
     sendMessage() {
         const currentState = this.chatStore.getState();
         const message = currentState.currentMessage ? currentState.currentMessage.trim() : '';
-        
-        console.log('🧪 CHAT DEBUG: sendMessage called');
-        console.log('🧪 CHAT DEBUG: raw message:', `"${currentState.currentMessage}"`);
-        console.log('🧪 CHAT DEBUG: trimmed message:', `"${message}"`);
-        console.log('🧪 CHAT DEBUG: message length:', message.length);
-        console.log('🧪 CHAT DEBUG: networkManager.isConnected:', this.networkManager.isConnected);
-        console.log('🧪 CHAT DEBUG: networkManager.roomId:', this.networkManager.roomId);
-        
+
         if (!message || message.length === 0) {
-            console.log('❌ CHAT: No message to send (empty or whitespace only)');
             return;
         }
-        
+
         // Check message length
         if (message.length > 200) {
             this.addSystemMessage('Message too long (max 200 characters)', 'error');
             return;
         }
-        
-        console.log('📤 CHAT: Calling NetworkManager.sendChatMessage...');
-        
+
         try {
-            // 🆕 Use NetworkManager's sendChatMessage method instead of direct socket.emit
+            // Use NetworkManager's sendChatMessage
             const success = this.networkManager.sendChatMessage(message);
-            
+
             if (success) {
-                console.log('✅ CHAT: Message sent successfully via NetworkManager');
-                
                 // Clear input and force re-render
                 this.chatStore.setState({
                     currentMessage: ''
@@ -250,7 +204,7 @@ export default class Chat {
                 console.log('❌ CHAT: NetworkManager failed to send message');
                 this.addSystemMessage('Failed to send message', 'error');
             }
-            
+
         } catch (error) {
             console.error('💥 CHAT: Error sending message:', error);
             this.addSystemMessage('Failed to send message: ' + error.message, 'error');
@@ -258,114 +212,101 @@ export default class Chat {
     }
 
     sendMessageDirect(message) {
-        console.log('🧪 CHAT: sendMessageDirect called with:', message);
-        
+
         if (!message || message.length === 0) {
-            console.log('❌ CHAT: No message to send');
             return;
         }
-        
+
         if (!this.networkManager.isConnected) {
             console.log('❌ CHAT: Not connected to server');
             this.addSystemMessage('Not connected to server', 'error');
             return;
         }
-        
+
         if (!this.networkManager.roomId) {
             console.log('❌ CHAT: Not in a room');
             this.addSystemMessage('You are not in a room', 'error');
             return;
         }
-        
+
         // Check message length
         if (message.length > 200) {
             this.addSystemMessage('Message too long (max 200 characters)', 'error');
             return;
         }
-        
-        console.log('📤 CHAT: Calling NetworkManager.sendChatMessage...');
-        
+
         try {
             // Use NetworkManager's sendChatMessage method
             const success = this.networkManager.sendChatMessage(message);
-            
-            if (success) {
-                console.log('✅ CHAT: Message sent successfully via NetworkManager');
-            } else {
+
+            if (!success) {
                 console.log('❌ CHAT: NetworkManager failed to send message');
                 this.addSystemMessage('Failed to send message', 'error');
             }
-            
+
         } catch (error) {
             console.error('💥 CHAT: Error sending message:', error);
             this.addSystemMessage('Failed to send message: ' + error.message, 'error');
         }
     }
-    
-    // Enhanced toggle to clear unread count when opening
+
+    // Toggle to clear unread count when opening
     toggleChat() {
-        console.log('🗣️ CHAT: Toggle clicked! Current visibility:', this.isVisible);
         this.isVisible = !this.isVisible;
-        console.log('🗣️ CHAT: New visibility:', this.isVisible);
-        
-        // 🔧 ENHANCED: Clear unread count when opening chat
+
+        // Clear unread count when opening chat
         if (this.isVisible) {
             this.chatStore.setState({ unreadCount: 0 });
-            
+
             if (this.isMinimized) {
                 this.isMinimized = false;
             }
         }
-        
+
         // Force re-render of the main app
         this.forceRerender();
-        
+
         // Focus input when opening
         if (this.isVisible) {
             setTimeout(() => {
                 const input = document.querySelector('.chat-input');
                 if (input) {
                     input.focus();
-                    console.log('🎯 CHAT: Input focused');
                 }
             }, 100);
         }
     }
-    
+
     // Toggle minimize
     toggleMinimize() {
-        console.log('📥 CHAT: Toggle minimize! Current:', this.isMinimized);
         this.isMinimized = !this.isMinimized;
-        console.log('📥 CHAT: New minimize state:', this.isMinimized);
-        
+
         if (!this.isMinimized) {
             this.chatStore.setState({ unreadCount: 0 });
             setTimeout(() => this.scrollToBottom(), 100);
         }
-        
+
         this.forceRerender();
     }
-    
+
     // Force re-render of main app
     forceRerender() {
-        console.log('🔄 CHAT: Forcing rerender');
-        
         // Trigger main app rerender by calling changePhase with current phase
         if (window.changePhase && window.currentPhase) {
             window.changePhase(window.currentPhase);
         }
     }
-    
+
     // Auto-scroll to bottom
     scrollToBottom() {
         if (!this.shouldAutoScroll) return;
-        
+
         const messagesContainer = document.querySelector('.chat-messages');
         if (messagesContainer) {
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
     }
-    
+
     // Handle key events
     handleKeyPress(event) {
         if (event.key === 'Enter' && !event.shiftKey) {
@@ -375,13 +316,13 @@ export default class Chat {
             this.toggleChat();
         }
     }
-    
+
     // Format timestamp
     formatTime(timestamp) {
         const date = new Date(timestamp);
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
-    
+
     // Get player color
     getPlayerColor(playerNumber) {
         const colors = {
@@ -392,12 +333,12 @@ export default class Chat {
         };
         return colors[playerNumber] || '#888888';
     }
-    
+
     // Render individual message
     renderMessage(message) {
         const isSystem = message.type !== 'player';
         const playerColor = this.getPlayerColor(message.playerNumber);
-        
+
         if (isSystem) {
             return DOM.createElement('div', {
                 class: `chat-message system-message ${message.type}`,
@@ -409,13 +350,13 @@ export default class Chat {
                 DOM.createElement('span', { class: 'system-text' }, [' ' + message.message])
             ]);
         }
-        
+
         return DOM.createElement('div', {
             class: 'chat-message player-message',
             key: message.id
         }, [
             DOM.createElement('div', { class: 'message-header' }, [
-                DOM.createElement('span', { 
+                DOM.createElement('span', {
                     class: 'player-name',
                     style: `color: ${playerColor}; font-weight: bold;`
                 }, [message.nickname]),
@@ -426,11 +367,11 @@ export default class Chat {
             DOM.createElement('div', { class: 'message-text' }, [message.message])
         ]);
     }
-    
-    // 🔧 SIMPLE: Basic chat input without complex state management
+
+    // Basic chat input
     renderChatInput() {
         const currentState = this.chatStore.getState();
-        
+
         return DOM.createElement('div', { class: 'chat-input-container' }, [
             DOM.createElement('input', {
                 type: 'text',
@@ -482,11 +423,11 @@ export default class Chat {
             }, ['Send'])
         ]);
     }
-    
-    // Render chat toggle button with enhanced notifications
+
+    // Render chat toggle button
     renderChatToggle() {
         const unreadCount = this.chatStore.getState().unreadCount;
-        
+
         return DOM.createElement('button', {
             class: `chat-toggle-btn ${unreadCount > 0 ? 'has-unread' : ''}`,
             onclick: () => this.toggleChat(),
@@ -500,18 +441,18 @@ export default class Chat {
             ]) : null
         ].filter(Boolean));
     }
-    
+
     // Main render method
     render() {
         const currentState = this.chatStore.getState();
-        
+
         // If not visible, show only toggle button
         if (!this.isVisible) {
             return this.renderChatToggle();
         }
-        
+
         // Show full chat interface with retro styling
-        return DOM.createElement('div', { 
+        return DOM.createElement('div', {
             class: `chat-container ${this.isMinimized ? 'minimized' : 'expanded'}`,
             onmouseover: () => this.handleChatMouseOver(),
             onmouseout: () => this.handleChatMouseOut()
@@ -532,19 +473,19 @@ export default class Chat {
                     }, ['✕'])
                 ])
             ]),
-            
+
             // Chat messages (only show when not minimized)
-            !this.isMinimized ? DOM.createElement('div', { 
+            !this.isMinimized ? DOM.createElement('div', {
                 class: 'chat-messages'
             }, [
                 ...currentState.messages.map(message => this.renderMessage(message))
             ]) : null,
-            
+
             // Chat input (only show when not minimized)
             !this.isMinimized ? this.renderChatInput() : null,
-            
+
             // Show unread count when minimized
-            this.isMinimized && currentState.unreadCount > 0 ? DOM.createElement('div', { 
+            this.isMinimized && currentState.unreadCount > 0 ? DOM.createElement('div', {
                 class: 'minimized-unread'
             }, [
                 `${currentState.unreadCount} new message${currentState.unreadCount > 1 ? 's' : ''}`
@@ -553,24 +494,21 @@ export default class Chat {
     }
 
     startMessagePolling() {
-        console.log('🔄 CHAT: Starting message polling for real-time updates');
-        
         // Check for new messages every 500ms
         this.messageCheckInterval = setInterval(() => {
             const currentMessages = this.chatStore.getState().messages;
-            
+
             // Get current message count
             const currentCount = currentMessages.length;
-            
+
             // Store previous count if not set
             if (this.lastMessageCount === undefined) {
                 this.lastMessageCount = currentCount;
                 return;
             }
-            
+
             // If message count changed, force re-render
             if (currentCount !== this.lastMessageCount) {
-                console.log('🔄 CHAT POLLING: Message count changed from', this.lastMessageCount, 'to', currentCount);
                 this.lastMessageCount = currentCount;
                 this.forceRerender();
             }
@@ -581,7 +519,6 @@ export default class Chat {
         if (this.messageCheckInterval) {
             clearInterval(this.messageCheckInterval);
             this.messageCheckInterval = null;
-            console.log('🛑 CHAT: Stopped message polling');
         }
     }
 
@@ -589,7 +526,6 @@ export default class Chat {
     handleChatMouseOver() {
         if (this.animationController) {
             this.animationController.setHoveringChat(true);
-            console.log('🐭 CHAT: Mouse entered chat area - animations paused');
         }
     }
 
@@ -597,7 +533,6 @@ export default class Chat {
     handleChatMouseOut() {
         if (this.animationController) {
             this.animationController.setHoveringChat(false);
-            console.log('🐭 CHAT: Mouse left chat area - animations resumed');
         }
     }
 }

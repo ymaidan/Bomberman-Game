@@ -13,7 +13,7 @@ export default class MessageProtocol {
             PLAYER_READY: 'PLAYER_READY',
             GAME_START: 'GAME_START',
             GAME_START_TIMER: 'GAME_START_TIMER',
-            TIMER_EXPIRED: 'TIMER_EXPIRED', // Add this
+            TIMER_EXPIRED: 'TIMER_EXPIRED',
             GAME_END: 'GAME_END',
 
             // gameplay

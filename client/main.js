@@ -11,18 +11,15 @@ let renderCount = 0;
 let map = null; // Initialize as null
 let gameDataInitialized = false; // Track if we've already set initial game data
 
-// 🆕 EXPOSE GLOBALS
+// EXPOSE GLOBALS
 window.currentPhase = currentPhase;
 window.renderCount = renderCount;
 
 function renderCurrentView() {
     renderCount++;
-    console.log(`🎯 MAIN: Render #${renderCount} for phase:`, currentPhase);
 
     let currentComponent;
     if (currentPhase === 'playing') {
-        console.log('🗺️ MAIN: Rendering MAP view');
-
         // Initialize map with network manager if not already done
         if (!map) {
             map = new Map(gameState, lobby.networkManager);
@@ -37,8 +34,6 @@ function renderCurrentView() {
 
         // Set game data when transitioning to playing (only once)
         if (window.gameData && !gameDataInitialized) {
-            console.log('🗺️ MAIN: Processing initial gameData:', window.gameData);
-            console.log('🗺️ MAIN: MapGrid present:', !!window.gameData.mapGrid);
 
             gameState.setState({
                 gamePhase: 'playing',
@@ -48,12 +43,10 @@ function renderCurrentView() {
             });
 
             gameDataInitialized = true;
-            console.log('✅ MAIN: Initial game data set, further updates will come from movement controller');
         }
 
         currentComponent = map;
     } else {
-        console.log('🏠 MAIN: Rendering LOBBY view');
         currentComponent = lobby;
     }
 
@@ -62,7 +55,6 @@ function renderCurrentView() {
 
 // Simple phase change function
 window.changePhase = (newPhase) => {
-    console.log('🔄 MAIN: Phase change requested:', currentPhase, '→', newPhase);
     currentPhase = newPhase;
     window.currentPhase = currentPhase; // Keep global updated
 
