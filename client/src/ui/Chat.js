@@ -1,4 +1,4 @@
-import { DOM, Store } from '../../framework/index.js';
+import { DOM, Store } from '../framework/index.js';
 
 export default class Chat {
     constructor(networkManager, animationController = null) {

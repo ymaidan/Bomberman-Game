@@ -1,4 +1,4 @@
-import { DOM } from '../../../framework/index.js';
+import { DOM } from '../../framework/index.js';
 
 export class LobbyRenderer {
     constructor(lobbyStore, networkManager) {

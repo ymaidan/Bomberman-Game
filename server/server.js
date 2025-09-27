@@ -18,8 +18,10 @@ const io = new Server(httpServer, {
     }
 });
 
-// Serve static files from root directory
-app.use(express.static('.'));
+// Serve static files from client/public directory
+app.use(express.static('client/public'));
+// Also serve client files for module imports
+app.use('/client', express.static('client'));
 
 // Initialize managers and logic
 const roomManager = new RoomManager();

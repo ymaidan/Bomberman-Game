@@ -1,6 +1,6 @@
 // Map.js
 // Map & grid generation
-import { DOM } from '../../framework/index.js';
+import { DOM } from '../framework/index.js';
 import Chat from '../ui/Chat.js';
 import MovementController from './MovementController.js';
 import AnimationController from '../ui/AnimationController.js';
@@ -430,7 +430,7 @@ export default class Map {
 
     // character sprite element with direct animation support
     createCharacterSprite(player) {
-        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
+        const spritePath = `./assets/images/characters/${player.sprite}-${player.facing}.png`;
         
         // Don't apply animation transforms here - they're handled directly by AnimationController
         let style = 'width: 100%; height: 100%; object-fit: contain; transition: none;';
@@ -458,7 +458,7 @@ export default class Map {
     // 🔧 NEW: Simple player sprite that uses the cell's flex centering
     createSimplePlayerSprite(player) {
         const info = this.getPlayerCharacterInfo(player);
-        const spritePath = `./art-resources/characters-pngs/${info.sprite}-${info.facing}.png`;
+        const spritePath = `./assets/images/characters/${info.sprite}-${info.facing}.png`;
         
         return DOM.createElement('div', {
             class: `simple-player-sprite player-${player.playerNumber || 1}`,
@@ -475,7 +475,7 @@ export default class Map {
                 style: 'width: 100%; height: 100%; object-fit: contain;',
                 onerror: function() {
                     // Fallback to default sprite if image fails to load
-                    this.src = './art-resources/characters-pngs/melvis-down.png';
+                    this.src = './assets/images/characters/melvis-down.png';
                 }
             }, []),
 
@@ -488,7 +488,7 @@ export default class Map {
 
     // 🔧 NEW: Animated player sprite with CSS transforms for smooth movement
     createAnimatedPlayerSprite(player) {
-        const spritePath = `./art-resources/characters-pngs/${player.sprite}-${player.facing}.png`;
+        const spritePath = `./assets/images/characters/${player.sprite}-${player.facing}.png`;
         
         // Get animated position if available, otherwise use static position
         const animatedPos = this.animationController.getPlayerPosition(player.id);
@@ -627,7 +627,7 @@ export default class Map {
         if (!imageName) return null; // Bomb has exploded
         
         return DOM.createElement('img', {
-            src: `art-resources/bomb-png/${imageName}`,
+            src: `assets/images/bombs/${imageName}`,
             style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5;',
             alt: 'Bomb',
             class: 'bomb-sprite'
@@ -637,7 +637,7 @@ export default class Map {
     // Add explosion rendering method:
     renderExplosion() {
         return DOM.createElement('img', {
-            src: 'art-resources/bomb-png/explosion.png', 
+            src: 'assets/images/bombs/explosion.png', 
             style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10;',
             alt: 'Explosion',
             class: 'explosion-sprite'

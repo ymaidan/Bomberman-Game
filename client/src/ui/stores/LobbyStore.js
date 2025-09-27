@@ -1,4 +1,4 @@
-import { Store } from '../../../framework/index.js';
+import { Store } from '../../framework/index.js';
 
 export function createLobbyStore() {
     return new Store({

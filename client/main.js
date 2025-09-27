@@ -1,4 +1,4 @@
-import { DOM } from './framework/index.js';
+import { DOM } from './src/framework/index.js';
 import GameState from './src/game/GameState.js';
 import Lobby from './src/ui/Lobby.js';
 import Map from './src/game/Map.js';

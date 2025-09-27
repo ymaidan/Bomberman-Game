@@ -1,7 +1,7 @@
 // MovementController.js
 // Simple, reliable movement system
 
-import { DOM } from '../../framework/index.js';
+import { DOM } from '../framework/index.js';
 
 export default class MovementController {
     constructor(networkManager, gameState) {

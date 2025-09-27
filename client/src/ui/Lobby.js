@@ -1,5 +1,5 @@
 // src/ui/Lobby.js
-import { StateError } from '../../framework/core/errors.js';
+import { StateError } from '../framework/core/errors.js';
 import NetworkManager from '../ws/NetworkManager.js';
 import { createLobbyStore, setupLobbyStoreSubscription } from './stores/LobbyStore.js';
 import { LobbyTimerManager } from './managers/LobbyTimerManager.js';
