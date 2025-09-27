@@ -48,14 +48,14 @@ class GameRoom {
             corner: position.corner,
             x: position.x,
             y: position.y,
-            lives: 3, // ✅ Each player starts with 3 lives
+            lives: 3,
             speed: 1,
             maxBombs: 1,
             flameRange: 1,
             joindAt: new Date(),
             isReady: false,
-            isEliminated: false, // ✅ Track elimination status
-            isAlive: true, // ✅ Track if player is alive
+            isEliminated: false,
+            isAlive: true,
         });
         return true; // Player added successfully
     }

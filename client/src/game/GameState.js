@@ -14,7 +14,6 @@ export default class GameState {
         });
     }
 
-    // Add missing methods for Task 13
     getState() {
         return this.store.getState();
     }
@@ -33,7 +32,6 @@ export default class GameState {
         this.store.setState({ gamePhase: phase });
     }
 
-    // Add the missing setState method
     setState(newState) {
         this.store.setState(newState);
     }

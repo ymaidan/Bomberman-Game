@@ -10,8 +10,8 @@ const MESSAGE_TYPES = {
     // game control
     PLAYER_READY: 'PLAYER_READY',
     GAME_START: 'GAME_START',
-    GAME_START_TIMER: 'GAME_START_TIMER', // Added for timer notification
-    TIMER_EXPIRED: 'TIMER_EXPIRED', // Add this
+    GAME_START_TIMER: 'GAME_START_TIMER',
+    TIMER_EXPIRED: 'TIMER_EXPIRED',
     GAME_END: 'GAME_END',
 
     // gameplay

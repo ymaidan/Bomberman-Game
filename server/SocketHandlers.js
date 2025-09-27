@@ -272,7 +272,7 @@ class SocketHandlers {
             console.log(`✅ SERVER: Player ${player.nickname || 'Unknown'} left room ${roomId}`);
             console.log(`📊 SERVER: Remaining players: ${remainingPlayerCount}`);
 
-            // 🔧 NEW: Handle timer logic when player leaves
+            // Handle timer logic when player leaves
             if (remainingPlayerCount > 1) {
                 console.log('🛑 SERVER: Player left, stopping timers and re-evaluating room state');
 

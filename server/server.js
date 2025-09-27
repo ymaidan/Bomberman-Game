@@ -80,5 +80,5 @@ setInterval(() => {
 const PORT = process.env.PORT || 3000;
 httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
-    console.log('🎮 Bomberman server initialized with modular architecture!');
+    console.log('🎮 Bomberman server initialized!');
 });

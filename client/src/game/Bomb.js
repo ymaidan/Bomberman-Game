@@ -23,10 +23,10 @@ export default class Bomb {
 
         const explosionCells = [];
         const directions = [
-            { dx: 0, dy: -1, name: 'up' },    // Up
-            { dx: 0, dy: 1, name: 'down' },   // Down  
-            { dx: -1, dy: 0, name: 'left' },  // Left
-            { dx: 1, dy: 0, name: 'right' }   // Right
+            { dx: 0, dy: -1, name: 'up' },
+            { dx: 0, dy: 1, name: 'down' },
+            { dx: -1, dy: 0, name: 'left' },
+            { dx: 1, dy: 0, name: 'right' }
         ];
 
         // Add center explosion
