@@ -1811,3 +1811,20 @@ TODO: Add retro game board styles here
     will-change: transform;
     transform: translateZ(0);
 }
+
+/* Bomb indicator - visible even when player is on top */
+.bomb-indicator {
+    will-change: transform, opacity;
+    animation: bombPulse 1s infinite;
+}
+
+@keyframes bombPulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.8;
+    }
+}

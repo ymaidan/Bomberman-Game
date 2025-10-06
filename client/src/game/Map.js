@@ -504,16 +504,31 @@ export default class Map {
                 break;
         }
 
-        // Check for bombs
+        // Check for bombs - ALWAYS RENDER BEHIND PLAYER (z-index: 3)
         if (this.bombController) {
             const bomb = this.bombController.getBombAt(x, y);
             if (bomb && !bomb.isExploded()) {
                 children.push(DOM.createElement('div', {
-                    style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 30px; z-index: 5; background: rgba(255,0,0,0.1);'
+                    class: 'bomb-indicator',
+                    style: `
+                        position: absolute; 
+                        top: 0; 
+                        left: 0; 
+                        width: 100%; 
+                        height: 100%; 
+                        display: flex; 
+                        align-items: center; 
+                        justify-content: center; 
+                        font-size: 30px; 
+                        z-index: 3;
+                        background: rgba(255,0,0,0.15);
+                        border: 2px dashed rgba(255,0,0,0.5);
+                        box-sizing: border-box;
+                    `
                 }, ['💣']));
             }
 
-            // Check for explosions
+            // Check for explosions - ALWAYS ON TOP (z-index: 15)
             if (this.bombController.isPositionInExplosion(x, y)) {
                 children.push(DOM.createElement('div', {
                     class: 'explosion-effect',
@@ -527,17 +542,18 @@ export default class Map {
                         align-items: center; 
                         justify-content: center; 
                         font-size: 35px; 
-                        z-index: 10; 
+                        z-index: 15; 
                         background: radial-gradient(circle, rgba(255,140,0,0.9) 0%, rgba(255,0,0,0.7) 50%, rgba(255,140,0,0.5) 100%);
                         animation: explosionPulse 0.8s ease-out;
                         border-radius: 50%;
                         box-shadow: 0 0 20px rgba(255,140,0,0.8);
+                        pointer-events: none;
                     `
                 }, ['💥']));
             }
         }
 
-        // Render power-up if present and not collected
+        // Render power-up if present and not collected (z-index: 6)
         const state = this.gameState.getState();
         const powerUps = state.powerUps || [];
         powerUps.forEach(powerUp => {
@@ -554,7 +570,7 @@ export default class Map {
 
         return DOM.createElement('div', {
             class: `cell-content ${cellType}`,
-            style: 'position: relative; width: 100%; height: 100%;'
+            style: 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;'
         }, children);
     }
 
@@ -649,9 +665,9 @@ export default class Map {
                                     'data-y': y,
                                     style: 'position: relative; display: flex; align-items: center; justify-content: center;'
                                 }, [
-                                    // Render cell content (walls, blocks)
-                                    !playerAtPosition ? this.renderCellContent(cell, x, y) : null,
-                                    // Render player if present (will be centered by flex)
+                                    // Always render cell content (walls, blocks, BOMBS) - even if player is present
+                                    this.renderCellContent(cell, x, y),
+                                    // Render player if present (will be centered by flex, appears on top)
                                     playerAtPosition ? this.createSimplePlayerSprite(playerAtPosition) : null
                                 ].filter(Boolean));
                             })
