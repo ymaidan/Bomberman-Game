@@ -615,9 +615,13 @@ TODO: Add retro game board styles here
     height: 100%;
     position: relative;
     z-index: 10;
+    /*  PERFORMANCE: GPU layer promotion for animated players */
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
-/* 🔧 NEW: Players layer for animated positioning */
+/* NEW: Players layer for animated positioning */
 .players-layer {
     position: absolute;
     top: 0;
@@ -632,6 +636,10 @@ TODO: Add retro game board styles here
     position: absolute;
     z-index: 10;
     pointer-events: none;
+    /*  PERFORMANCE: GPU layer promotion for smooth movement */
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 .character-image {
@@ -1197,6 +1205,11 @@ TODO: Add retro game board styles here
     /* Enhanced glass effect */
     backdrop-filter: blur(3px); /* Reduced blur */
     transition: all 0.3s ease;
+    
+    /* 🔧 PERFORMANCE: GPU layer for fixed overlay */
+    will-change: opacity, transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 .chat-container::before {
@@ -1740,6 +1753,10 @@ TODO: Add retro game board styles here
 
 .explosion-effect {
     animation: explosionPulse 0.8s ease-out;
+    /* 🔧 PERFORMANCE: GPU layer promotion */
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
 }
 
 /* Alternative explosion style with particles */
@@ -1761,4 +1778,36 @@ TODO: Add retro game board styles here
         opacity: 0;
         filter: blur(2px);
     }
+}
+
+/* ==========================================
+   PERFORMANCE OPTIMIZATIONS
+   ========================================== */
+
+/* Simple player sprites - GPU acceleration */
+.simple-player-sprite {
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* Map game container */
+.game-map {
+    /* Contain repaints to the game area */
+    contain: layout style paint;
+}
+
+/* Damage/elimination messages */
+[class*="damage-message"],
+[class*="elimination-message"],
+.game-end-screen {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* Power-up animations */
+[style*="pulse"] {
+    will-change: transform;
+    transform: translateZ(0);
 }
