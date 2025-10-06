@@ -235,6 +235,11 @@ export default class Map {
             this.handlePlayerPowerupUpdate(data);
         });
 
+        // Listen for player disconnections during game
+        this.networkManager.on('playerLeft', (data) => {
+            this.handlePlayerLeft(data);
+        });
+
         // Listen for bomb explosions to handle player damage
         this.networkManager.socket.on('BOMB_EXPLODED', (data) => {
             // Handle player damage if any players were affected
@@ -825,6 +830,34 @@ export default class Map {
         this.showGameEndScreen(data);
     }
 
+    // Handle player disconnection during game
+    handlePlayerLeft(data) {
+        const state = this.gameState.getState();
+        const currentPlayers = state.players || [];
+        
+        // Remove the disconnected player from the players array
+        const updatedPlayers = currentPlayers.filter(player => player.id !== data.playerId);
+        
+        // Update game state without the disconnected player
+        this.gameState.setState({
+            ...state,
+            players: updatedPlayers
+        });
+        
+        // Show disconnection message
+        if (data.nickname) {
+            this.showPlayerDisconnectedMessage(data.nickname);
+        }
+        
+        // Force immediate re-render to update the map
+        this.triggerReRender();
+        
+        // Additional render to ensure UI is updated
+        setTimeout(() => {
+            this.triggerReRender();
+        }, 10);
+    }
+
     // Show player damage effects
     showPlayerDamageEffects(affectedPlayers) {
         affectedPlayers.forEach(player => {
@@ -914,6 +947,45 @@ export default class Map {
                         message.parentNode.removeChild(message);
                     }
                 }, 500);
+            }
+        }, 3000);
+    }
+
+    // Show player disconnected message - using native DOM for reliability
+    showPlayerDisconnectedMessage(playerNickname) {
+        const range = document.createRange();
+        const fragment = range.createContextualFragment('<div></div>');
+        const message = fragment.firstElementChild;
+        message.style.cssText = `
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #FFA500, #FF8C00);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 1500;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+            animation: slideDown 0.4s ease-out;
+        `;
+        message.textContent = `🚪 ${playerNickname} has disconnected`;
+
+        document.body.appendChild(message);
+
+        // Remove message after 3 seconds
+        setTimeout(() => {
+            if (message.parentNode) {
+                message.style.animation = 'fadeOut 0.4s ease-out';
+                setTimeout(() => {
+                    if (message.parentNode) {
+                        message.parentNode.removeChild(message);
+                    }
+                }, 400);
             }
         }, 3000);
     }
