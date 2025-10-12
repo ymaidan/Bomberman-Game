@@ -509,15 +509,12 @@ class SocketHandlers {
         switch (powerup.type) {
             case 'bomb':
                 player.maxBombs = Math.min((player.maxBombs || 1) + 1, 10);
-                console.log(`💣 POWERUP: ${player.nickname} max bombs increased to ${player.maxBombs}`);
                 break;
             case 'flame':
                 player.flameRange = Math.min((player.flameRange || 1) + 1, 10);
-                console.log(`🔥 POWERUP: ${player.nickname} flame range increased to ${player.flameRange}`);
                 break;
             case 'speed':
                 player.speed = Math.min((player.speed || 1) + 1, 10);
-                console.log(`⚡ POWERUP: ${player.nickname} speed increased to ${player.speed}`);
                 break;
         }
     }

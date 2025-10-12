@@ -12,11 +12,12 @@ export const POWERUP_EMOJIS = {
 
 export default class PowerUp {
     constructor(type, x, y) {
-        this.type = type; // bomb, flame, speed
+        this.type = type;
         this.x = x;
         this.y = y;
         this.collected = false;
         this.emoji = POWERUP_EMOJIS[type];
+        this.spawnTime = Date.now();
         // For animation effects
         this.pulseFrame = 0;
     }

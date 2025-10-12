@@ -2,6 +2,7 @@ import { Store, DOM } from "../framework/index.js";
 import Player from "./Player.js";
 import Map from "./Map.js";
 import Bomb from "./Bomb.js";
+import { POWERUP_EMOJIS } from "./PowerUp.js";
 
 export default class Game {
   constructor(gameState, networkManager) {
@@ -391,11 +392,6 @@ export default class Game {
 
   // Get powerup emoji by type
   getPowerupEmoji(type) {
-    const emojis = {
-      bomb: "💣",
-      flame: "🔥",
-      speed: "⚡",
-    };
-    return emojis[type] || "❓";
+    return POWERUP_EMOJIS[type] || "❓";
   }
 }

@@ -1,8 +1,3 @@
-/**
- * Bomb Management System for Bomberman Game
- * Handles bomb creation, explosion logic, and map destruction
- */
-
 class BombManager {
     constructor(io, roomManager) {
         this.io = io;
