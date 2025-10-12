@@ -126,8 +126,6 @@ class SocketHandlers {
     }
 
     handlePlayerReady(socket, data) {
-        console.log('✅ SERVER: Player ready toggle from:', socket.id, 'data:', data);
-
         const roomId = this.roomManager.getPlayerRoom(socket.id);
         if (!roomId) return;
 
@@ -144,8 +142,6 @@ class SocketHandlers {
 
         const newReadyState = data && data.isReady !== undefined ? data.isReady : !player.isReady;
         player.isReady = newReadyState;
-
-        console.log('✅ SERVER: Player', player.nickname, 'is now', newReadyState ? 'READY' : 'NOT READY');
 
         const allPlayers = room.getAllPlayers();
         const readyCount = allPlayers.filter(p => p.isReady).length;
@@ -202,7 +198,6 @@ class SocketHandlers {
         // Check if there's another player at the target position
         const blockedByPlayer = room.getPlayerAtPosition(newX, newY);
         if (blockedByPlayer && blockedByPlayer.id !== socket.id) {
-            console.log(`🚫 SERVER: Movement blocked by player ${blockedByPlayer.id} at (${newX},${newY}) - cannot move through other players`);
             // Can't move through other players - just update facing direction
             room.updatePlayerPosition(socket.id, player.x, player.y, data.facing || player.facing);
 
@@ -223,8 +218,6 @@ class SocketHandlers {
         // Check for powerup collection at new position
         this.checkPowerUpCollection(room, player);
 
-        console.log(`✅ SERVER: Player ${socket.id} moved to (${player.x},${player.y}) facing ${player.facing}`);
-
         this.io.to(roomId).emit(MESSAGE_TYPES.PLAYER_MOVE, {
             playerId: socket.id,
             x: player.x,
@@ -236,7 +229,6 @@ class SocketHandlers {
     }
 
     handleBombPlaced(socket, data) {
-        console.log('💣 SERVER: Received BOMB_PLACED from', socket.id, 'with data:', data);
         this.bombManager.placeBomb(socket, data);
     }
 
@@ -289,7 +281,7 @@ class SocketHandlers {
                     type: 'PLAYER_LEFT_RESET'
                 });
 
-                // 🔧 RE-EVALUATE: Check if we should start new timers based on remaining players
+                // Check if we should start new timers based on remaining players
                 setTimeout(() => {
                     const currentPlayers = room.getAllPlayers();
                     const currentReadyCount = currentPlayers.filter(p => p.isReady).length;
@@ -486,8 +478,6 @@ class SocketHandlers {
 
                 // Apply powerup effect to player
                 this.applyPowerUpEffect(player, powerup);
-
-                console.log(`⚡ SERVER: Player ${player.nickname} collected ${powerup.type} powerup at (${powerup.x},${powerup.y})`);
 
                 // Broadcast powerup collection to all players in room
                 this.io.to(room.roomId).emit('POWERUP_COLLECTED', {
