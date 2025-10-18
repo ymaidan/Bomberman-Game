@@ -6,16 +6,27 @@ export default class InputController {
     this.bombController = bombController;
     this.movementController = movementController;
     this._keydownHandler = null;
+    this._keyupHandler = null;
+    this.pressedKeys = new Set(); // Track which keys are currently pressed
   }
 
   setup() {
     if (this._keydownHandler) return;
+    
     this._keydownHandler = (e) => {
       if (this.handleChatKeys(e)) return;
       if (this.handleBombKeys(e)) return;
       this.handleMovementKeys(e);
     };
+    
+    this._keyupHandler = (e) => {
+      // Clear the pressed key when released
+      const key = e.key.toLowerCase();
+      this.pressedKeys.delete(key);
+    };
+    
     DOM.on(document, "keydown", this._keydownHandler);
+    DOM.on(document, "keyup", this._keyupHandler);
   }
 
   destroy() {
@@ -23,6 +34,11 @@ export default class InputController {
       DOM.off(document, "keydown", this._keydownHandler);
       this._keydownHandler = null;
     }
+    if (this._keyupHandler) {
+      DOM.off(document, "keyup", this._keyupHandler);
+      this._keyupHandler = null;
+    }
+    this.pressedKeys.clear();
   }
 
   handleChatKeys(e) {
@@ -61,6 +77,15 @@ export default class InputController {
       return;
 
     const key = e.key.toLowerCase();
+    
+    // Check if this key is already pressed (prevent hold)
+    if (this.pressedKeys.has(key)) {
+      return; // Ignore repeated keydown events from holding
+    }
+    
+    // Mark this key as pressed
+    this.pressedKeys.add(key);
+    
     let direction = null;
     switch (key) {
       case "w":

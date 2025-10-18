@@ -13,6 +13,10 @@ export default class MovementController {
 
         // Callback for when movement updates happen (for animations)
         this.onMovementUpdate = null;
+
+        // Speed power-up implementation
+        this.lastMoveTime = 0;
+        this.baseCooldown = 200; // Base movement cooldown in milliseconds (speed 1)
     }
 
     // Enable/disable movement
@@ -39,6 +43,23 @@ export default class MovementController {
             console.warn('🎮 MOVEMENT: No current player found');
             return;
         }
+
+        // Speed power-up: Check cooldown based on player speed
+        const now = Date.now();
+        const playerSpeed = currentPlayer.speed || 1;
+        
+        // Calculate cooldown: faster speed = shorter cooldown
+        // Speed 1: 200ms, Speed 2: 180ms, Speed 3: 160ms, ... Speed 10: 20ms
+        const cooldown = Math.max(20, this.baseCooldown - (playerSpeed - 1) * 20);
+        
+        // Check if enough time has passed since last move
+        if (now - this.lastMoveTime < cooldown) {
+            console.log(`⚡ MOVEMENT: Too fast! Wait ${cooldown - (now - this.lastMoveTime)}ms (Speed: ${playerSpeed})`);
+            return;
+        }
+        
+        // Update last move time
+        this.lastMoveTime = now;
 
         // Calculate new position
         const newPosition = this.calculateNewPosition(currentPlayer, direction);

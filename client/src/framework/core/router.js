@@ -47,10 +47,20 @@ class Router {
     handleRoute() {
         try {
             const path = window.location.pathname;
-            if (!this.routes[path] && !this.routes['/']) {
+            
+            // Check if route exists
+            if (this.routes[path]) {
+                this.currentRoute = this.routes[path];
+            } else if (this.routes['/404']) {
+                // Show 404 page if route not found
+                this.currentRoute = this.routes['/404'];
+            } else if (this.routes['/']) {
+                // Fallback to home page
+                this.currentRoute = this.routes['/'];
+            } else {
                 throw new RouterError(ErrorMessages.ROUTER.ROUTE_NOT_FOUND);
             }
-            this.currentRoute = this.routes[path] || this.routes['/'];
+            
             this.notify();
         } catch (error) {
             console.error('Route handling failed:', error);
