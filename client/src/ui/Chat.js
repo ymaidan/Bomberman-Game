@@ -528,7 +528,6 @@ export default class Chat {
             this.animationController.setHoveringChat(true);
         }
     }
-
     // Handle mouse leave chat area  
     handleChatMouseOut() {
         if (this.animationController) {

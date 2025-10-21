@@ -4,6 +4,7 @@ import { createLobbyStore, setupLobbyStoreSubscription } from "./LobbyStore.js";
 import { LobbyTimerManager } from "./LobbyTimerManager.js";
 import { LobbyNetworkHandler } from "./LobbyNetworkHandler.js";
 import { LobbyRenderer } from "./LobbyRenderer.js";
+import Chat from "../Chat.js";
 
 export default class Lobby {
   constructor(gameState) {
@@ -25,6 +26,9 @@ export default class Lobby {
       this.timerManager
     );
     this.renderer = new LobbyRenderer(this.lobbyStore, this.networkManager);
+    
+    // Initialize chat component for lobby
+    this.chat = new Chat(this.networkManager, null);
 
     this.networkHandler.setupHandlers();
     this.connectToServer();
@@ -86,7 +90,7 @@ export default class Lobby {
         () => this.connectToServer()
       );
     } else {
-      return this.renderer.renderWaitingRoom(this.players, () =>
+      return this.renderer.renderWaitingRoom(this.players, this.chat, () =>
         this.leaveRoom()
       );
     }
@@ -166,6 +170,11 @@ export default class Lobby {
   destroy() {
     this.timerManager.destroy();
     this.networkManager.disconnect();
+    
+    // Clean up chat component
+    if (this.chat) {
+      this.chat.stopMessagePolling();
+    }
 
     this.lobbyStore.setState({
       ui: {

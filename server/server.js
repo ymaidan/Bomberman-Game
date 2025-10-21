@@ -23,11 +23,6 @@ app.use(express.static('client/public'));
 // Also serve client files for module imports
 app.use('/client', express.static('client'));
 
-// Catch-all route - serve index.html for any route (for client-side routing)
-app.get('*', (req, res) => {
-    res.sendFile('index.html', { root: 'client/public' });
-});
-
 // Initialize managers and logic
 const roomManager = new RoomManager();
 const gameLogic = new GameLogic(io, roomManager);

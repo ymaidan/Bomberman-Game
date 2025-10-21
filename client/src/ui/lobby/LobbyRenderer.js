@@ -89,7 +89,7 @@ export class LobbyRenderer {
         ]);
     }
 
-    renderWaitingRoom(players, onLeaveRoom) {
+    renderWaitingRoom(players, chat, onLeaveRoom) {
         const playerCount = players.length;
 
         return DOM.createElement('div', { class: 'lobby-screen', key: 'waiting-room' }, [
@@ -126,8 +126,11 @@ export class LobbyRenderer {
                 )
             ]),
 
-            this.renderReadyStatus(playerCount, players)
-        ]);
+            this.renderReadyStatus(playerCount, players),
+            
+            // Add chat component to lobby
+            chat ? chat.render() : null
+        ].filter(Boolean));
     }
 
     createReadyButton(players) {
